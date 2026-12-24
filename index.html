@@ -1,129 +1,149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dastarkhawan | Pizza and Burgers</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080807"><meta name="description" content="Discover Dastarkhawan's pizzas, burgers, shawarmas, rolls and deals in a cinematic interactive dining experience.">
+<title>Dastarkhawan — The Cinematic Table</title>
+<link rel="stylesheet" href="styles.css">
+<script src="scene3d.js" defer></script><script src="main.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <a class="logo" href="#top">Dastarkhawan</a>
-  <nav aria-label="Main">
-    <a href="#about">Our story</a><a href="#menu" data-cat="Pizza">Menu</a><a href="#menu" data-cat="Deals">Deals</a><a href="#reviews">Reviews</a><a href="#visit">Visit</a><a href="#reserve">Reserve</a>
-  </nav>
-  <div class="hbtns"><button class="hb" id="oa">Account</button><button class="hb" id="oc">Cart<b id="cn">0</b></button></div>
+<div class="progress" aria-hidden="true"></div>
+<header class="nav" id="nav">
+  <a class="brand" href="#pizza" aria-label="Dastarkhawan home"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>THE CINEMATIC TABLE</small></span></a>
+  <button class="mobile-nav" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+  <nav aria-label="Main navigation"><a href="#pizza">Pizza</a><a href="#burger">Burgers</a><a href="#shawarma">Shawarma</a><a href="#roll">Rolls</a><a href="#menu">Menu & Deals</a></nav>
+  <button class="bag" id="open-bag" aria-label="Open cart"><span>Cart</span><span id="bag-count">0</span></button>
 </header>
-<div class="cloth" aria-hidden="true"></div>
-
-<section class="hero" id="top" style="max-width:none;padding-top:4rem">
-  <div class="art" aria-hidden="true"><svg viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#F5B400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <defs>
-      <g id="pz"><circle r="150" fill="#F5B400" fill-opacity=".16" stroke-width="7"/><circle r="126" stroke-width="3" stroke-dasharray="2 11"/><path d="M0-150V150M-150 0H150M-106-106L106 106M106-106L-106 106" stroke-width="3"/><g fill="#F5B400" fill-opacity=".4"><circle cx="55" cy="-62" r="22"/><circle cx="-62" cy="-52" r="22"/><circle cx="72" cy="52" r="22"/><circle cx="-48" cy="68" r="22"/><circle cx="2" cy="-104" r="16"/><circle cx="-104" cy="6" r="16"/><circle cx="108" cy="-8" r="16"/></g><g stroke-width="3"><circle cx="12" cy="12" r="9"/><circle cx="-18" cy="-14" r="9"/><circle cx="30" cy="96" r="9"/><circle cx="-92" cy="-88" r="9"/></g></g>
-      <g id="bg"><path d="M-130-10Q-130-104 0-104Q130-104 130-10Z" fill="#F5B400" fill-opacity=".2"/><g stroke-width="3"><ellipse cx="-50" cy="-66" rx="9" ry="5"/><ellipse cx="0" cy="-80" rx="9" ry="5"/><ellipse cx="52" cy="-62" rx="9" ry="5"/><ellipse cx="-20" cy="-48" rx="9" ry="5"/><ellipse cx="28" cy="-40" rx="9" ry="5"/></g><path d="M-140 6q15 20 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 20 0"/><rect x="-135" y="24" width="270" height="34" rx="17" fill="#F5B400" fill-opacity=".34"/><path d="M-130 72H130Q130 112 90 112H-90Q-130 112 -130 72Z" fill="#F5B400" fill-opacity=".2"/></g>
-      <g id="fr"><path d="M-62 0H62L50 116H-50Z" fill="#F5B400" fill-opacity=".2"/><g fill="#F5B400" fill-opacity=".16"><rect x="-52" y="-78" width="16" height="84" rx="4"/><rect x="-30" y="-100" width="16" height="106" rx="4"/><rect x="-8" y="-70" width="16" height="76" rx="4"/><rect x="14" y="-96" width="16" height="102" rx="4"/><rect x="36" y="-66" width="16" height="72" rx="4"/></g><path d="M-26 36H26" stroke-width="3"/></g>
-      <g id="cp"><path d="M-48 0H48L36 130H-36Z" fill="#F5B400" fill-opacity=".16"/><rect x="-56" y="-16" width="112" height="16" rx="6" fill="#F5B400" fill-opacity=".3"/><path d="M10-16L26-70L48-76"/><path d="M-30 50H30" stroke-width="3"/></g>
-      <g id="sl"><path d="M0 0L-72 165Q0 192 72 165Z" fill="#F5B400" fill-opacity=".18"/><path d="M-62 150Q0 172 62 150" stroke-width="3"/><g fill="#F5B400" fill-opacity=".4"><circle cx="-16" cy="90" r="15"/><circle cx="22" cy="128" r="15"/><circle cx="6" cy="48" r="11"/></g></g>
-    </defs>
-    <g opacity=".6">
-      <use href="#pz" transform="translate(110 120) rotate(-14) scale(1.35)"/>
-      <use href="#bg" transform="translate(1070 130) rotate(8) scale(1.1)"/>
-      <use href="#fr" transform="translate(190 520) rotate(-10) scale(1.1)"/>
-      <use href="#pz" transform="translate(1040 560) rotate(18) scale(1.25)"/>
-      <use href="#cp" transform="translate(620 40) rotate(-6) scale(.8)"/>
-      <use href="#sl" transform="translate(520 470) rotate(20) scale(.8)"/>
-      <use href="#bg" transform="translate(330 40) rotate(-8) scale(.5)"/>
-      <use href="#cp" transform="translate(930 330) rotate(12) scale(.6)"/>
-      <use href="#sl" transform="translate(40 330) rotate(-30) scale(.55)"/>
-    </g>
-  </svg></div>
-  <p class="ur" lang="ur" dir="rtl">دسترخوان</p>
-  <h1>Dastarkhawan</h1>
-  <p>Diamond Pizza and Jumbo Beef Burgers, made fresh and served for sharing: one big spread for everyone at the table.</p>
-  <a class="btn fill" href="#reserve">Reserve a table</a>
-  <a class="btn line" href="#menu">See the menu</a>
-</section>
-<div class="cloth" aria-hidden="true"></div>
-
-<main>
-<section id="about">
-  <div class="about">
-    <div>
-      <h2>A cloth laid on the floor, a meal for everyone</h2>
-      <p>A <em>dastarkhawan</em> is the cloth spread out before a meal. Dishes are set down together, bread is torn and passed along, and nobody eats alone. Our kitchen cooks in that spirit.</p>
-      <p>We keep the menu short and do two things properly: our Diamond Pizza, baked in three sizes up to family, and our Jumbo Beef Special Burger, with zinger and chicken burgers for those who prefer chicken. Add a deal and the whole table is covered.</p>
+<main id="experiences">
+<section class="chapter pizza" id="pizza" data-model="pizza" aria-labelledby="pizza-heading">
+  <div class="chapter-sticky">
+    <div class="scene-bg" aria-hidden="true"></div><div class="scene-light" aria-hidden="true"></div><div class="scene-vignette" aria-hidden="true"></div>
+    <div class="chapter-top"><span class="chapter-brand">DASTARKHAWAN</span><span class="chapter-index">01 / 05</span></div>
+    <div class="chapter-content">
+      <div class="chapter-copy">
+        <p class="eyebrow"><span></span> THE PIZZA COLLECTION</p>
+        <h1 class="chapter-heading" id="pizza-heading">Slice into<br><em>something bold.</em></h1>
+        <p class="chapter-intro">Five signatures. Four sizes. One reason to bring everyone to the table.</p>
+        <div class="product-zone" data-products="pizza"></div>
+      </div>
+      <div class="viewer" data-viewer="pizza">
+        <div class="model-fallback" aria-hidden="true"></div><div class="orbit" aria-hidden="true"></div>
+        <canvas class="food-canvas" tabindex="0" aria-label="Interactive 3D pizza. Drag or use the arrow keys to rotate."></canvas>
+        <div class="view-label"><i></i><span>LIVE 3D · PIZZA</span></div>
+        <div class="view-controls"><button data-rotate="-0.48" aria-label="Rotate pizza left">↶</button><button class="motion" aria-pressed="false" aria-label="Pause pizza motion">Ⅱ</button><button data-rotate="0.48" aria-label="Rotate pizza right">↷</button></div>
+        <p class="drag-hint">Drag to rotate · Scroll to change the camera</p>
+      </div>
     </div>
-    <ul class="facts">
-      <li><b>Fresh dough daily</b>Pizza dough is made and rested every morning.</li>
-      <li><b>Halal kitchen</b>All meat is halal-certified.</li>
-      <li><b>Shaped to order</b>Jumbo burger patties are pressed when you order.</li>
-      <li><b>Family seating</b>Large tables for groups and events.</li>
-    </ul>
+    <div class="chapter-bottom"><span class="scroll-note"><i></i> SCROLL TO EXPLORE</span><div class="chapter-track"><div></div></div><a href="#burger">Next: Burgers</a></div>
   </div>
 </section>
-
-<section id="menu">
-  <h2>Menu</h2>
-  <div class="tabs" role="tablist" aria-label="Menu sections"></div>
-  <ul class="menu" id="items" role="tabpanel"></ul>
-  <p class="note">All prices in Rs. The Zinger and chicken burgers, deals, sides and drinks are sample items for this project. Tell us about any allergies when you order.</p>
-</section>
-
-<section id="reviews">
-  <h2>What guests say</h2>
-  <div class="quotes">
-    <blockquote>The family-size Diamond Pizza fed all six of us, and the crust was still crisp at the last slice.<footer>Ayesha R.</footer></blockquote>
-    <blockquote>Came with eleven people and the staff pushed tables together without being asked.<footer>Hamza K.</footer></blockquote>
-    <blockquote>The Jumbo Beef Special is huge and juicy. Worth Rs. 600 and then some.<footer>Sana M.</footer></blockquote>
-  </div>
-  <p class="note">Sample reviews written for the university project.</p>
-</section>
-
-<section id="visit">
-  <div class="visit">
-    <div>
-      <h2>Visit us</h2>
-      <p>Your Street Address, Your City<br>Phone: +00 000 0000000<br>Email: hello@dastarkhawan.example</p>
-      <table aria-label="Opening hours">
-        <tr><td>Monday to Thursday</td><td>12:00–23:00</td></tr>
-        <tr><td>Friday</td><td>13:00–23:30</td></tr>
-        <tr><td>Saturday</td><td>12:00–00:00</td></tr>
-        <tr><td>Sunday</td><td>12:00–22:30</td></tr>
-      </table>
-      <p class="note">Dine-in, takeaway and catering. Parking and wheelchair access available.</p>
+<section class="chapter burger" id="burger" data-model="burger" aria-labelledby="burger-heading">
+  <div class="chapter-sticky">
+    <div class="scene-bg" aria-hidden="true"></div><div class="scene-light" aria-hidden="true"></div><div class="scene-vignette" aria-hidden="true"></div>
+    <div class="chapter-top"><span class="chapter-brand">DASTARKHAWAN</span><span class="chapter-index">02 / 05</span></div>
+    <div class="chapter-content">
+      <div class="chapter-copy">
+        <p class="eyebrow"><span></span> THE BURGER COLLECTION</p>
+        <h2 class="chapter-heading" id="burger-heading">Built<br><em>to stack.</em></h2>
+        <p class="chapter-intro">Crisp, juicy and generously layered. Choose your favourite burger.</p>
+        <div class="product-zone" data-products="burger"></div>
+      </div>
+      <div class="viewer" data-viewer="burger">
+        <div class="model-fallback" aria-hidden="true"></div><div class="orbit" aria-hidden="true"></div>
+        <canvas class="food-canvas" tabindex="0" aria-label="Interactive 3D burger. Drag or use the arrow keys to rotate."></canvas>
+        <div class="view-label"><i></i><span>LIVE 3D · BURGER</span></div>
+        <div class="view-controls"><button data-rotate="-0.48" aria-label="Rotate burger left">↶</button><button class="motion" aria-pressed="false" aria-label="Pause burger motion">Ⅱ</button><button data-rotate="0.48" aria-label="Rotate burger right">↷</button></div>
+        <p class="drag-hint">Drag to rotate · Scroll to change the camera</p>
+      </div>
     </div>
-    <div id="reserve">
-      <h2>Reserve a table</h2>
-      <form id="rf">
-        <label>Name<input name="n" required autocomplete="name"></label>
-        <div class="two">
-          <label>Date<input type="date" name="d" required></label>
-          <label>Time<select name="t"><option>13:00</option><option>15:00</option><option>19:00</option><option>20:30</option><option>22:00</option></select></label>
-        </div>
-        <label>Guests<select name="g"><option>2</option><option>4</option><option>6</option><option>8</option><option>10 or more</option></select></label>
-        <button class="btn fill" type="submit">Request booking</button>
-        <p id="ok" role="status" aria-live="polite"></p>
-      </form>
-    </div>
+    <div class="chapter-bottom"><span class="scroll-note"><i></i> CONTINUE THE EXPERIENCE</span><div class="chapter-track"><div></div></div><a href="#shawarma">Next: Shawarma</a></div>
   </div>
+</section>
+<section class="chapter shawarma" id="shawarma" data-model="shawarma" aria-labelledby="shawarma-heading">
+  <div class="chapter-sticky">
+    <div class="scene-bg" aria-hidden="true"></div><div class="scene-light" aria-hidden="true"></div><div class="scene-vignette" aria-hidden="true"></div>
+    <div class="chapter-top"><span class="chapter-brand">DASTARKHAWAN</span><span class="chapter-index">03 / 05</span></div>
+    <div class="chapter-content">
+      <div class="chapter-copy">
+        <p class="eyebrow"><span></span> THE SHAWARMA COLLECTION</p>
+        <h2 class="chapter-heading" id="shawarma-heading">Wrapped<br><em>in flavour.</em></h2>
+        <p class="chapter-intro">Warm flatbread, generous fillings and sauces that bring every bite together.</p>
+        <div class="product-zone" data-products="shawarma"></div>
+      </div>
+      <div class="viewer" data-viewer="shawarma">
+        <div class="model-fallback" aria-hidden="true"></div><div class="orbit" aria-hidden="true"></div>
+        <canvas class="food-canvas" tabindex="0" aria-label="Interactive 3D shawarma. Drag or use the arrow keys to rotate."></canvas>
+        <div class="view-label"><i></i><span>LIVE 3D · SHAWARMA</span></div>
+        <div class="view-controls"><button data-rotate="-0.48" aria-label="Rotate shawarma left">↶</button><button class="motion" aria-pressed="false" aria-label="Pause shawarma motion">Ⅱ</button><button data-rotate="0.48" aria-label="Rotate shawarma right">↷</button></div>
+        <p class="drag-hint">Drag to rotate · Scroll to reveal the filling</p>
+      </div>
+    </div>
+    <div class="chapter-bottom"><span class="scroll-note"><i></i> CONTINUE THE EXPERIENCE</span><div class="chapter-track"><div></div></div><a href="#roll">Next: Rolls</a></div>
+  </div>
+</section>
+<section class="chapter roll" id="roll" data-model="roll" aria-labelledby="roll-heading">
+  <div class="chapter-sticky">
+    <div class="scene-bg" aria-hidden="true"></div><div class="scene-light" aria-hidden="true"></div><div class="scene-vignette" aria-hidden="true"></div>
+    <div class="chapter-top"><span class="chapter-brand">DASTARKHAWAN</span><span class="chapter-index">04 / 05</span></div>
+    <div class="chapter-content">
+      <div class="chapter-copy">
+        <p class="eyebrow"><span></span> THE ROLL COLLECTION</p>
+        <h2 class="chapter-heading" id="roll-heading">Good things<br><em>roll together.</em></h2>
+        <p class="chapter-intro">Golden paratha wrapped around satisfying, boldly seasoned fillings.</p>
+        <div class="product-zone" data-products="roll"></div>
+      </div>
+      <div class="viewer" data-viewer="roll">
+        <div class="model-fallback" aria-hidden="true"></div><div class="orbit" aria-hidden="true"></div>
+        <canvas class="food-canvas" tabindex="0" aria-label="Interactive 3D paratha roll. Drag or use the arrow keys to rotate."></canvas>
+        <div class="view-label"><i></i><span>LIVE 3D · ROLLS</span></div>
+        <div class="view-controls"><button data-rotate="-0.48" aria-label="Rotate roll left">↶</button><button class="motion" aria-pressed="false" aria-label="Pause roll motion">Ⅱ</button><button data-rotate="0.48" aria-label="Rotate roll right">↷</button></div>
+        <p class="drag-hint">Drag to rotate · Scroll to change the camera</p>
+      </div>
+    </div>
+    <div class="chapter-bottom"><span class="scroll-note"><i></i> CONTINUE THE EXPERIENCE</span><div class="chapter-track"><div></div></div><a href="#menu">Next: Menu & Deals</a></div>
+  </div>
+</section>
+<section class="menu" id="menu" aria-labelledby="menu-heading">
+  <div class="menu-backdrop" aria-hidden="true"></div>
+  <div class="menu-heading reveal"><div><p class="eyebrow"><span></span> THE COMPLETE MENU <b class="chapter-index">05 / 05</b></p><h2 id="menu-heading">Your table.<br><em>Your favourites.</em></h2></div><p>Explore the full collection, select your pizza size, or discover a deal worth sharing.</p></div>
+  <div class="menu-toolbar"><div class="filters" role="group" aria-label="Filter menu"><button data-filter="deals" class="active" aria-pressed="true">10 Deals</button><button data-filter="all" aria-pressed="false">All items</button><button data-filter="pizza" aria-pressed="false">Pizza</button><button data-filter="burger" aria-pressed="false">Burgers</button><button data-filter="shawarma" aria-pressed="false">Shawarma</button><button data-filter="roll" aria-pressed="false">Rolls</button></div><label class="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search" type="search" placeholder="Search menu" aria-label="Search menu"></label></div>
+  <p id="menu-count" aria-live="polite"></p>
+  <div class="menu-grid" id="menu-grid"></div>
 </section>
 </main>
-
-<footer class="site">
-  <div class="cloth" aria-hidden="true" style="margin:-2rem -1.25rem 1.8rem"></div>
-  <p style="font:1.3rem var(--serif)">Dastarkhawan</p>
-  <p>Everyone is welcome at the cloth.</p>
-  <p style="opacity:.75;font-size:.9rem">© 2026 Dastarkhawan. University project.</p>
+<footer class="footer">
+ <div class="footer-top">
+  <div class="footer-brand"><a class="brand" href="#pizza"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>THE CINEMATIC TABLE</small></span></a><p>A shared meal. A memorable experience.</p></div>
+  <div><h3>Contact &amp; location</h3><a href="tel:+923161629279">+92 316 1629279</a><a href="mailto:Dastarkhawan@gmail.com">Dastarkhawan@gmail.com</a><p>Infront of DHA Quetta, Airport Road, Quetta.</p></div>
+  <div><h3>Developers</h3><p>Syed Hussain Ali Hashmi</p><p>Sheikh Muhammad Huzaifa</p><p>Muhammad Burhan Moeed</p></div>
+ </div>
+ <div class="footer-bottom"><span>University project · Demo ordering only · Illustrative food imagery and 3D models</span><a href="#pizza">Back to top</a></div>
 </footer>
-
-<dialog id="cd" aria-label="Your cart"><div class="dh"><h3>Your order</h3><button data-x aria-label="Close">×</button></div><div class="db"><div id="ci"></div><div class="tot" id="tt"></div>
-<form id="orf"><label>Name<input name="n" required autocomplete="name"></label><label>Phone<input name="p" type="tel" required autocomplete="tel"></label><label>Order type<select name="m"><option>Delivery</option><option>Pickup</option></select></label><label id="al">Delivery address<input name="a" autocomplete="street-address"></label><label>Payment<select name="y"><option>Cash on delivery or pickup</option><option>Card on delivery or pickup</option></select></label><label>Notes<input name="o" placeholder="Extra cheese, no onions"></label><button class="btn fill" type="submit">Place order</button><p id="om" role="status" aria-live="polite"></p></form></div></dialog>
-<dialog id="ad" aria-label="My account"><div class="dh"><h3>My account</h3><button data-x aria-label="Close">×</button></div><div class="db">
-<form id="af"><p class="note" style="margin:0">Demo account, saved on this device only.</p><label>Name<input name="n" required></label><label>Phone<input name="p" type="tel" required></label><label>Email<input name="e" type="email"></label><label>Delivery address<input name="a"></label><button class="btn fill" type="submit">Save account</button><button class="btn" type="button" id="so" style="color:var(--ink);border-color:var(--line)">Sign out</button><p id="am" role="status" aria-live="polite"></p></form>
-<h4 style="margin:0;font:1.2rem var(--serif)">Order history</h4><div id="oh"></div></div></dialog>
-<script src="script.js"></script>
+<dialog id="cart-dialog" aria-labelledby="cart-title">
+  <div class="drawer">
+    <div class="drawer-head">
+      <div><p class="eyebrow">YOUR ORDER</p><h2 id="cart-title">Your table.</h2></div>
+      <button class="close" id="close-bag" aria-label="Close cart">×</button>
+    </div>
+    <div class="cart-list" id="cart-list"></div>
+    <div class="cart-bottom">
+      <div class="total"><span>Subtotal</span><strong id="cart-total">Rs. 0</strong></div>
+      <form id="checkout-form">
+        <h3>Delivery details</h3>
+        <label for="customer-name">Full name</label>
+        <input id="customer-name" name="name" autocomplete="name" placeholder="Enter your full name" required maxlength="100">
+        <label for="customer-phone">Phone number</label>
+        <input id="customer-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" required maxlength="25">
+        <label for="customer-location">Delivery location</label>
+        <textarea id="customer-location" name="location" autocomplete="street-address" rows="2" placeholder="Street, area, house or building number" required maxlength="500"></textarea>
+        <p class="checkout-note">Project demo: no real order is sent and no payment is collected.</p>
+        <button class="button primary" id="place-order" type="submit">Place order</button>
+      </form>
+      <button class="button ghost" id="continue-browsing" type="button">Continue exploring</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" role="status" aria-live="polite" id="toast"></div>
 </body>
 </html>
