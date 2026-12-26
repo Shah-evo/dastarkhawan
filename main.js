@@ -6,7 +6,7 @@ const fmt=n=>'Rs. '+n.toLocaleString('en-PK');
 const result=await window.DastarkhawanMenuApi.load(window.DastarkhawanMenu,window.DastarkhawanConfig);
 const {SIZE,labels,products,deals,all,byId,extras,deliveryFee}=result.data;
 const sourceStatus=$('#menu-source');
-sourceStatus.textContent=result.mode==='database'?'Database-connected menu · demo checkout only':result.mode==='unavailable'?'Menu connection unavailable · showing demonstration prices':'Demonstration menu · database not connected yet';
+sourceStatus.textContent=result.mode==='database'?'Database-connected menu · saved test orders':result.mode==='unavailable'?'Menu connection unavailable · showing demonstration prices':'Demonstration menu · database not connected yet';
 const sizesFor=p=>p.sizes||SIZE;
 const defaultSize=p=>Object.hasOwn(sizesFor(p),'Medium')?'Medium':Object.keys(sizesFor(p))[0];
 const currentSize=(p,size)=>Object.hasOwn(sizesFor(p),size)?size:defaultSize(p);
@@ -76,7 +76,7 @@ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isInte
 // A local cart stores only known product IDs and selections, never contact details.
 const MAX_QTY=20, CART_KEY='dastarkhawan.cart.v2';
 const dialog=$('#cart-dialog'), form=$('#checkout-form'), custom=$('#custom-dialog');
-let cart={},toastTimer,customItem=null,customTrigger=null,cartTrigger=null;
+let cart={},toastTimer,customItem=null,customTrigger=null,cartTrigger=null,checkoutBusy=false;
 function normalizeLine(id,size,selectedExtras=[],qty=1){
  const item=Object.hasOwn(byId,id)?byId[id]:null;
  if(!item||!Array.isArray(selectedExtras)||!Number.isInteger(qty)||qty<1||qty>MAX_QTY)return null;
@@ -103,6 +103,7 @@ function showToast(message,duration=5000){
 }
 function openCart(){if(!dialog.open){cartTrigger=document.activeElement;renderCart();dialog.showModal()}else renderCart()}
 function addToCart(id,size,selectedExtras=[],qty=1){
+ if(checkoutBusy)return;
  const item=normalizeLine(id,size,selectedExtras,qty);if(!item)return;
  const key=lineKey(item),existing=cart[key];if(existing)existing.qty=Math.min(MAX_QTY,existing.qty+qty);else cart[key]=item;
  saveCart();openCart();
@@ -153,40 +154,43 @@ function renderCart(){
   details.append(element('strong','',item.label));
   if(item.detail)details.append(element('small','cart-extras',item.detail));
   details.append(element('small','',fmt(item.price*item.qty)));
-  const remove=makeBtn('Remove','remove-item',()=>{delete cart[id];saveCart();renderCart()});details.append(remove);
-  const minus=makeBtn('−','',()=>{if(--cart[id].qty<1)delete cart[id];saveCart();renderCart()}),plus=makeBtn('+','',()=>{cart[id].qty=Math.min(MAX_QTY,cart[id].qty+1);saveCart();renderCart()});
+  const remove=makeBtn('Remove','remove-item',()=>{if(checkoutBusy)return;delete cart[id];saveCart();renderCart()});details.append(remove);
+  const minus=makeBtn('−','',()=>{if(checkoutBusy)return;if(--cart[id].qty<1)delete cart[id];saveCart();renderCart()}),plus=makeBtn('+','',()=>{if(checkoutBusy)return;cart[id].qty=Math.min(MAX_QTY,cart[id].qty+1);saveCart();renderCart()});
   minus.setAttribute('aria-label','Decrease '+item.label);plus.setAttribute('aria-label','Increase '+item.label);plus.disabled=item.qty>=MAX_QTY;
   qty.append(minus,element('span','',item.qty),plus);r.append(details,qty);list.append(r);
  }
  const {subtotal,delivery,total,count}=totals();
  $('#bag-count').textContent=count;$('#cart-subtotal').textContent=fmt(subtotal);$('#cart-delivery').textContent=fmt(delivery);$('#cart-total').textContent=fmt(total);
- form.hidden=!count;$('#place-order').disabled=!count;
+ form.hidden=!count;$('#place-order').disabled=!count||checkoutBusy||result.mode!=='database';
 }
-const nameInput=$('#customer-name'),phoneInput=$('#customer-phone'),locationInput=$('#customer-location'),fulfillment=$('#fulfillment');
-function syncFulfillment(){const delivery=fulfillment.value==='delivery';$('#address-fields').hidden=!delivery;locationInput.required=delivery;if(!delivery)locationInput.setCustomValidity('');renderCart()}
-fulfillment.addEventListener('change',syncFulfillment);
-for(const input of [nameInput,phoneInput,locationInput])input.addEventListener('input',()=>input.setCustomValidity(''));
-form.addEventListener('submit',e=>{
- e.preventDefault();if(!Object.values(cart).some(item=>item.qty>0))return;
- nameInput.setCustomValidity(nameInput.value.trim().length<2?'Please enter your full name.':'');
- const digits=phoneInput.value.replace(/\D/g,'');
- phoneInput.setCustomValidity(digits.length<10||digits.length>15||!/^[+\d\s().-]+$/.test(phoneInput.value)?'Please enter a valid phone number.':'');
- locationInput.setCustomValidity(fulfillment.value==='delivery'&&locationInput.value.trim().length<5?'Please enter a delivery address.':'');
- if(!form.reportValidity())return;
- // Only non-personal demo summary is persisted. No network request is made.
- const summary=totals(),mode=fulfillment.value;
- cart={};saveCart();form.reset();syncFulfillment();dialog.close();
- try{sessionStorage.setItem('dastarkhawan.demoReceipt',JSON.stringify({total:summary.total,count:summary.count,mode}))}catch{}
- const url=new URL(location.href);url.searchParams.set('order','demo');history.replaceState(null,'',url);location.reload();
+const fulfillment=$('#fulfillment'),checkoutStatus=$('#checkout-status'),placeOrder=$('#place-order');
+function syncFulfillment(){renderCart()}
+fulfillment.addEventListener('change',()=>{if(!checkoutBusy)checkoutStatus.textContent='';syncFulfillment()});
+function setBusy(busy){
+ checkoutBusy=busy;fulfillment.disabled=busy;placeOrder.textContent=busy?'Saving test order…':'Save demo order';
+ renderCart();for(const btn of $('#cart-list').querySelectorAll('button'))if(busy)btn.disabled=true;
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(checkoutBusy||result.mode!=='database'||!Object.values(cart).some(item=>item.qty>0))return;
+ const summary=totals(),mode=fulfillment.value,items=Object.values(cart);
+ if(summary.count>40||items.length>20){checkoutStatus.textContent='Please keep the test order to 40 items and 20 different selections.';return}
+ const api=window.DastarkhawanOrderApi,payload=api.buildPayload(items,mode,summary.total);
+ setBusy(true);checkoutStatus.textContent='Saving your test order to Supabase…';
+ try{
+  const receipt=await api.submit(window.DastarkhawanConfig,payload);
+  api.clearPending();cart={};saveCart();form.reset();checkoutStatus.textContent='';
+  setBusy(false);if(dialog.open)dialog.close();
+  $('#receipt-summary').textContent=summary.count+' item(s) · '+fmt(receipt.total)+' · '+(mode==='pickup'?'Pickup':'Delivery');
+  $('#receipt-reference').textContent='Saved order reference: '+receipt.order_id;
+  $('#receipt-dialog').showModal();
+ }catch(error){
+  checkoutStatus.textContent=error instanceof Error?error.message:'Could not save your test order. Retry.';
+  setBusy(false);
+ }
 });
 restoreCart();syncFulfillment();
-const confirmationURL=new URL(location.href);
-if(confirmationURL.searchParams.get('order')==='demo'){
- confirmationURL.searchParams.delete('order');history.replaceState(null,'',confirmationURL);
- let receipt=null;try{receipt=JSON.parse(sessionStorage.getItem('dastarkhawan.demoReceipt'));sessionStorage.removeItem('dastarkhawan.demoReceipt')}catch{}
- $('#receipt-summary').textContent=receipt&&Number.isFinite(receipt.total)?receipt.count+' item(s) · '+fmt(receipt.total)+' · '+(receipt.mode==='pickup'?'Pickup':'Delivery'):'Checkout demonstration completed.';
- $('#receipt-dialog').showModal();
-}
+if(result.mode!=='database')checkoutStatus.textContent='Saved ordering is unavailable until the database reconnects. Please refresh.';
 $('#receipt-close').addEventListener('click',()=>$('#receipt-dialog').close());
 window.dastarkhawanCatalogue={pizzaSizes:SIZE,products,deals};
 })();

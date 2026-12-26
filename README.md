@@ -72,3 +72,40 @@ server-validated order creation. Live payments require later merchant approval.
 
 The SQL migration and Supabase API must additionally be verified in the actual
 project; mocked API tests do not prove that a remote database exists.
+
+## Phase 3A — persistent test checkout and protected order dashboard
+
+- The public storefront saves **test orders only** to PostgreSQL, with no real
+  names, phone numbers, addresses, notes or payment details. A fixed fictional
+  customer is used for all demo orders. It is not a live delivery service.
+- The Edge Function `submit-demo-order` accepts the public publishable API key
+  and sends selected product IDs, extras, quantities, delivery/pickup and expected
+  total to the server-only SQL RPC. The database calculates every price, rejects
+  unavailable items and changed prices, and saves the order and line items in
+  one transaction. An idempotent request ID prevents duplicate orders on retry.
+- For a free public demonstration, the API limits submissions to 40 saved
+  orders per rolling hour and 500 retained test orders. The owner can disable
+  demo ordering via `restaurant_settings.demo_orders_enabled`. Actual restaurant
+  fulfillment stays disabled. No checkout succeeds on a disconnected fallback.
+- Apply `supabase/migrations/202612260002_saved_demo_orders.sql` once after
+  Phase 2, then deploy `supabase/functions/submit-demo-order/index.ts` as
+  `submit-demo-order` with JWT verification disabled **because the function
+  validates the public API key itself** and uses server-only credentials.
+  When deploying for another client, update the allowed origin in the function
+  and configure the corresponding project's publishable key, never a secret.
+- Open `admin.html` for the protected staff dashboard. The project owner
+  creates a staff user in Supabase Authentication and explicitly provisions its
+  `public.profiles` record with the matching auth user UUID, display name,
+  role ('owner', 'manager', or 'staff') and active=true. Do not grant owner access
+  to unverified accounts. The dashboard does not offer public signup and holds
+  session tokens only in memory; sign in again after a reload or expiry.
+- Authenticated non-staff users have no order access. Staff may see orders
+  only after their active profile is verified through RLS, and only the status
+  column is editable; the database enforces valid transitions.
+- Dashboard auto-refreshes every 15 seconds, displays the latest 100 test
+  orders, and has search and status filters. No financial report or actual
+  revenue is represented by the test totals.
+
+Run `node tests/frontend.test.cjs`, `node tests/menu-api.test.cjs` and
+`node tests/order-api.test.cjs` to test local code. Verify the deployed Edge
+Function and dashboard in the project before enabling real customer ordering.
