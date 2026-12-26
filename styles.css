@@ -124,3 +124,7 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold-hot);ou
  .cart-row{gap:9px}.qty{gap:5px}
 }
 @media(max-width:390px){.nav,.nav.scrolled{padding-inline:11px;gap:6px}.brand{font-size:1.08rem;gap:6px}.brand small{font-size:.43rem}.bag{font-size:.75rem}.menu-grid{grid-template-columns:1fr}.menu-image{height:165px}.menu-image-text{height:80px}}
+
+/* Full square product imagery for the new photo catalogue. */
+.menu-image.menu-image-new{height:auto;aspect-ratio:1/1}
+.menu-image-new .photo-cell{width:100%;aspect-ratio:1/1}

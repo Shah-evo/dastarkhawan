@@ -21,16 +21,16 @@ const products=[
  {id:'roll-chicken',category:'roll',name:'Chicken Roll',price:280,desc:'Seasoned chicken and fresh fillings in flaky paratha.',index:1},
  {id:'roll-bbq',category:'roll',name:'BBQ Roll',price:300,desc:'Smoky BBQ chicken with a toasted paratha wrap.',index:2},
  {id:'roll-mayo',category:'roll',name:'Mayo Garlic Roll',price:300,desc:'Chicken and rich garlic mayo wrapped in paratha.',index:3},
- {id:'side-fries',category:'sides',name:'Classic Fries',price:180,desc:'Golden salted potato fries.'},
- {id:'side-loaded',category:'sides',name:'Loaded Fries',price:350,desc:'Fries with creamy cheese and seasoned chicken.'},
- {id:'side-nuggets',category:'sides',name:'Chicken Nuggets',price:320,desc:'Six bite-sized pieces of crispy chicken.'},
- {id:'side-garlic',category:'sides',name:'Garlic Bread',price:250,desc:'Toasted bread brushed with garlic butter.'},
- {id:'side-wings',category:'sides',name:'BBQ Wings',price:450,desc:'Six chicken wings tossed in smoky BBQ sauce.'},
- {id:'drink-cola',category:'drinks',name:'Cola',price:100,desc:'Chilled classic soft drink.'},
- {id:'drink-lemon',category:'drinks',name:'Lemon Soda',price:120,desc:'Refreshing lemon-flavoured soda.'},
- {id:'drink-water',category:'drinks',name:'Mineral Water',price:70,desc:'Chilled bottled water.'},
- {id:'drink-chocolate',category:'drinks',name:'Chocolate Shake',price:320,desc:'Creamy chocolate milkshake.'},
- {id:'drink-strawberry',category:'drinks',name:'Strawberry Shake',price:320,desc:'Creamy strawberry milkshake.'}
+ {id:'side-fries',category:'sides',name:'Classic Fries',price:180,desc:'Golden salted potato fries.',index:0},
+ {id:'side-loaded',category:'sides',name:'Loaded Fries',price:350,desc:'Fries with creamy cheese and seasoned chicken.',index:1},
+ {id:'side-nuggets',category:'sides',name:'Chicken Nuggets',price:320,desc:'Six bite-sized pieces of crispy chicken.',index:2},
+ {id:'side-garlic',category:'sides',name:'Garlic Bread',price:250,desc:'Toasted bread brushed with garlic butter.',index:3},
+ {id:'side-wings',category:'sides',name:'BBQ Wings',price:450,desc:'Six chicken wings tossed in smoky BBQ sauce.',index:4},
+ {id:'drink-cola',category:'drinks',name:'Cola',price:100,desc:'Chilled classic soft drink.',index:0},
+ {id:'drink-lemon',category:'drinks',name:'Lemon Soda',price:120,desc:'Refreshing lemon-flavoured soda.',index:1},
+ {id:'drink-water',category:'drinks',name:'Mineral Water',price:70,desc:'Chilled bottled water.',index:2},
+ {id:'drink-chocolate',category:'drinks',name:'Chocolate Shake',price:320,desc:'Creamy chocolate milkshake.',index:3},
+ {id:'drink-strawberry',category:'drinks',name:'Strawberry Shake',price:320,desc:'Creamy strawberry milkshake.',index:4}
 ];
 const productById=Object.fromEntries(products.map(p=>[p.id,p]));
 const deals=[

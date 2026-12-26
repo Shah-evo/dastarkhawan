@@ -11,6 +11,7 @@ function photo(item,cls='food-photo'){
  const el=document.createElement('div');el.className='photo-cell';let url,cols,rows,row=0,ar;
  if(item.category==='pizza'){url='pizzas-grid.webp';cols=5;rows=1;ar=.60}
  else if(item.category==='burger'){url='burgers-grid.webp';cols=4;rows=1;ar=.75}
+ else if(item.category==='sides'||item.category==='drinks'){url='sides-drinks-grid.webp';cols=5;rows=2;row=item.category==='drinks'?1:0;ar=1}
  else{url='wraps-grid.webp';cols=4;rows=2;row=item.category==='roll'?1:0;ar=1}
  el.style.setProperty('--cell-ar',ar);el.style.backgroundImage='url(assets/'+url+')';el.style.backgroundSize=(cols*100)+'% '+(rows*100)+'%';el.style.backgroundPosition=(item.index/(cols-1)*100)+'% '+(rows>1?row*100:50)+'%';outer.append(el);return outer
 }
@@ -32,6 +33,7 @@ const grid=$('#menu-grid');
 function addTilt(card){if(reduced)return;card.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const b=card.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;card.style.setProperty('--rx',((.5-y)*10)+'deg');card.style.setProperty('--ry',((x-.5)*12)+'deg');card.style.setProperty('--lift','-4px');card.style.setProperty('--sx',(x*100)+'%');card.style.setProperty('--sy',(y*100)+'%')});card.addEventListener('pointerleave',()=>{card.style.setProperty('--rx','0deg');card.style.setProperty('--ry','0deg');card.style.setProperty('--lift','0px')})}
 function menuCard(p,i){
  const card=element('article','menu-card');card.style.setProperty('--i',Math.min(i,9));card.append(element('div','card-shine'));const visual=element('div','menu-image');let tag=element('span','menu-tag',p.category==='deals'?'SAVE '+fmt(p.regular-p.price):labels[p.category]);visual.append(tag);
+ if(p.category==='sides'||p.category==='drinks')visual.classList.add('menu-image-new');
  if(!Number.isInteger(p.index)&&p.category!=='deals'){visual.classList.add('menu-image-text');visual.append(element('span','menu-category-label',labels[p.category]));}
  else if(p.category==='deals'){for(const [id,q] of p.items.slice(0,3)){visual.append(photo(byId[id]));if(p.items.length===1&&q>1)visual.append(photo(byId[id]))}}
  else visual.append(photo(p));card.append(visual);
