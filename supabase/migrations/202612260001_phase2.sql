@@ -105,6 +105,8 @@ create index orders_status_date_idx on public.orders(status,created_at desc);
 create index order_items_order_idx on public.order_items(order_id);
 create index payments_order_idx on public.payments(order_id);
 create index products_category_idx on public.products(category_id,sort_order);
+create index deal_items_product_variant_idx on public.deal_items(product_id,variant_size);
+create index audit_logs_user_idx on public.audit_logs(user_id);
 
 -- Enable RLS and revoke Supabase's default browser grants for every new table.
 -- Administrative and order write policies will be added only in Phase 3.
@@ -120,12 +122,28 @@ begin
  end loop;
 end $$;
 
--- Only this fixed, read-only RPC is publicly exposed. It returns active menu data
--- and a public delivery fee; never exposes customer details, orders or payment rows.
--- SECURITY DEFINER is intentionally narrow: no arguments, no dynamic SQL, fully
--- qualified relations, empty search_path and explicit EXECUTE grants.
+-- The public catalogue alone is readable with RLS. No browser writes are
+-- granted. Private staff, order, payment, discount and audit tables stay locked.
+grant select on public.categories, public.products, public.product_variants,
+ public.category_extras, public.deals, public.deal_items, public.restaurant_settings to anon, authenticated;
+create policy catalogue_categories_read on public.categories for select to anon, authenticated using (available);
+create policy catalogue_products_read on public.products for select to anon, authenticated
+ using (available and exists (select 1 from public.categories c where c.id=category_id and c.available));
+create policy catalogue_variants_read on public.product_variants for select to anon, authenticated
+ using (available and exists (select 1 from public.products p where p.id=product_id and p.available));
+create policy catalogue_extras_read on public.category_extras for select to anon, authenticated
+ using (available and exists (select 1 from public.categories c where c.id=category_id and c.available));
+create policy catalogue_deals_read on public.deals for select to anon, authenticated
+ using (available and exists (select 1 from public.categories c where c.id='deals' and c.available));
+-- All component references of active deals must remain visible to the RPC so
+-- it can reject a whole deal when even one component/variant is unavailable.
+create policy catalogue_deal_items_read on public.deal_items for select to anon, authenticated
+ using (exists (select 1 from public.deals d where d.id=deal_id and d.available));
+create policy catalogue_settings_read on public.restaurant_settings for select to anon, authenticated using (true);
+
+-- The public RPC runs with caller permissions, never bypassing RLS.
 create function public.get_public_menu()
-returns jsonb language sql stable security definer set search_path = ''
+returns jsonb language sql stable security invoker set search_path = ''
 as $$
 with active_products as (
  select p.* from public.products p join public.categories c on c.id=p.category_id

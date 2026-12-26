@@ -45,7 +45,7 @@ const seed={
  assert.equal((await api.load(demo,config,async()=>({ok:false,status:500}))).mode,'unavailable');
  assert.equal((await api.load(demo,config,async()=>({ok:true,json:async()=>({version:2})}))).mode,'unavailable');
  const sql=fs.readFileSync(path.join(root,'supabase/migrations/202612260001_phase2.sql'),'utf8');
- assert.match(sql,/security definer set search_path = ''/);
+ assert.match(sql,/security invoker set search_path = ''/);
  assert.match(sql,/revoke all privileges on table public\.%I from PUBLIC, anon, authenticated/);
  assert.match(sql,/grant execute on function public\.get_public_menu\(\) to anon, authenticated, service_role/);
  assert.match(sql,/insert into public\.products/);

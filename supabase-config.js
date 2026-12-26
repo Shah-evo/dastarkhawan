@@ -1,7 +1,6 @@
-// Phase 2 configuration. Only a public project URL and sb_publishable_ key belong here.
-// Never put a database password, secret key or service-role key into GitHub or browser code.
+// Only a publishable key belongs in this browser configuration. Never use a secret key.
 window.DastarkhawanConfig = Object.freeze({
-  enabled: false,
-  url: "",
-  publishableKey: ""
+  enabled: true,
+  url: "https://ncdvnfffsywqcuigyqhy.supabase.co",
+  publishableKey: "sb_publishable_D1uloJamK23qEr42I2zfQA__ipBEAO4"
 });
