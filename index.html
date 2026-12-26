@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#080807"><meta name="description" content="Discover Dastarkhawan's pizzas, burgers, shawarmas, rolls and deals in a cinematic interactive dining experience.">
 <title>Dastarkhawan — The Cinematic Table</title>
 <link rel="stylesheet" href="styles.css?v=20261226-photos">
-<script src="catalogue.js?v=20261226-photos" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261226-photos" defer></script>
+<script src="catalogue.js?v=20261226-phase2" defer></script><script src="supabase-config.js?v=20261226-phase2" defer></script><script src="menu-api.js?v=20261226-phase2" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261226-phase2" defer></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -108,7 +108,7 @@
   <div class="menu-backdrop" aria-hidden="true"></div>
   <div class="menu-heading reveal"><div><p class="eyebrow"><span></span> THE COMPLETE MENU <b class="chapter-index">05 / 05</b></p><h2 id="menu-heading">Your table.<br><em>Your favourites.</em></h2></div><p>Explore the complete menu, add your favourites and customize your meal. Menu items and prices are demonstration samples.</p></div>
   <div class="menu-toolbar"><div class="filters" role="group" aria-label="Filter menu"><button data-filter="all" class="active" aria-pressed="true">All items</button><button data-filter="deals" aria-pressed="false">10 Deals</button><button data-filter="pizza" aria-pressed="false">Pizza</button><button data-filter="burger" aria-pressed="false">Burgers</button><button data-filter="shawarma" aria-pressed="false">Shawarma</button><button data-filter="roll" aria-pressed="false">Rolls</button><button data-filter="sides" aria-pressed="false">Sides</button><button data-filter="drinks" aria-pressed="false">Drinks</button></div><label class="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search" type="search" placeholder="Search menu" aria-label="Search menu"></label><label class="sort-control" for="menu-sort">Sort <select id="menu-sort"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A–Z</option></select></label></div>
-  <p id="menu-count" aria-live="polite"></p>
+  <p id="menu-count" aria-live="polite"></p><p id="menu-source" role="status" style="color:#b6aa96;font-size:.8rem;margin:0 0 16px">Loading menu…</p>
   <div class="menu-grid" id="menu-grid"></div>
 </section>
 </main>
@@ -164,4 +164,5 @@
 <div class="toast" role="status" aria-live="polite" id="toast"></div>
 </body>
 </html>
+
 
