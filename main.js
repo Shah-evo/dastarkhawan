@@ -3,41 +3,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=n=>'Rs. '+n.toLocaleString('en-PK');
-const SIZE={Small:800,Medium:1200,Large:1600,Family:2000};
-const labels={pizza:'Pizza',burger:'Burger',shawarma:'Shawarma',roll:'Roll',deals:'Deal'};
-const products=[
- {id:'pizza-fajita',category:'pizza',name:'Fajita Pizza',desc:'Colourful peppers, onions and chicken with melted cheese.',index:0},
- {id:'pizza-bbq',category:'pizza',name:'BBQ Pizza',desc:'Smoky barbecue flavour, chicken and golden cheese.',index:1},
- {id:'pizza-diamond',category:'pizza',name:'Diamond Pizza',desc:'Our diamond-shaped pizza with a golden, cheesy crust.',index:2},
- {id:'pizza-crown',category:'pizza',name:'Crown Crust Pizza',desc:'An indulgent pizza with a raised crown-shaped crust.',index:3},
- {id:'pizza-special',category:'pizza',name:"Dastarkhawan's Special Pizza",desc:'A generously loaded house-special pizza.',index:4},
- {id:'burger-zinger',category:'burger',name:'Zinger Burger',price:400,desc:'Crispy chicken, fresh greens and creamy sauce.',index:0},
- {id:'burger-patty',category:'burger',name:'Chicken Patty Burger',price:300,desc:'A juicy chicken patty in a toasted bun.',index:1},
- {id:'burger-tower',category:'burger',name:'Tower Burger',price:500,desc:'A towering, satisfying stack of crispy chicken.',index:2},
- {id:'burger-special',category:'burger',name:"Dastarkhawan's Special Burger",price:450,desc:'The house signature with rich, generously layered flavour.',index:3},
- {id:'shawarma-zinger',category:'shawarma',name:'Zinger Shawarma',price:280,desc:'Crispy chicken, fresh vegetables and creamy sauce in flatbread.',index:0},
- {id:'shawarma-chicken',category:'shawarma',name:'Chicken Shawarma',price:220,desc:'Classic chicken filling wrapped in warm flatbread.',index:1},
- {id:'shawarma-bbq',category:'shawarma',name:'BBQ Shawarma',price:250,desc:'Smoky barbecue chicken and vegetables in flatbread.',index:2},
- {id:'shawarma-mayo',category:'shawarma',name:'Mayo Garlic Shawarma',price:250,desc:'Chicken with creamy garlic mayo in a warm wrap.',index:3},
- {id:'roll-zinger',category:'roll',name:'Zinger Roll',price:320,desc:'Crispy chicken wrapped in a golden paratha.',index:0},
- {id:'roll-chicken',category:'roll',name:'Chicken Roll',price:280,desc:'Seasoned chicken and fresh fillings in flaky paratha.',index:1},
- {id:'roll-bbq',category:'roll',name:'BBQ Roll',price:300,desc:'Smoky BBQ chicken with a toasted paratha wrap.',index:2},
- {id:'roll-mayo',category:'roll',name:'Mayo Garlic Roll',price:300,desc:'Chicken and rich garlic mayo wrapped in paratha.',index:3}
-];
-const productById=Object.fromEntries(products.map(p=>[p.id,p]));
-const deals=[
- {id:'deal-zinger-duo',name:'Zinger Duo',price:720,items:[['burger-zinger',2]]},
- {id:'deal-chicken-combo',name:'Chicken Combo',price:530,items:[['burger-patty',1],['roll-chicken',1]]},
- {id:'deal-tower-feast',name:'Tower Feast',price:750,items:[['burger-tower',1],['roll-zinger',1]]},
- {id:'deal-shawarma-duo',name:'Shawarma Duo',price:400,items:[['shawarma-chicken',2]]},
- {id:'deal-bbq-pair',name:'BBQ Pair',price:499,items:[['shawarma-bbq',1],['roll-bbq',1]]},
- {id:'deal-garlic-mayo',name:'Garlic Mayo Pair',price:500,items:[['shawarma-mayo',1],['roll-mayo',1]]},
- {id:'deal-fajita-zinger',name:'Fajita & Zinger',price:1499,items:[['pizza-fajita',1,'Medium'],['burger-zinger',1]]},
- {id:'deal-diamond-family',name:'Diamond Family Feast',price:2399,items:[['pizza-diamond',1,'Family'],['burger-patty',2]]},
- {id:'deal-crown-party',name:'Crown Crust Party',price:1999,items:[['pizza-crown',1,'Large'],['shawarma-zinger',2]]},
- {id:'deal-special-table',name:'Dastarkhawan Special Table',price:2999,items:[['pizza-special',1,'Family'],['burger-special',1],['burger-tower',1],['roll-bbq',1]]}
-].map(d=>({...d,category:'deals',regular:d.items.reduce((sum,[id,q,s])=>sum+q*(s?SIZE[s]:productById[id].price),0),desc:d.items.map(([id,q,s])=>(q>1?q+' × ':'')+(s?s+' ':'')+productById[id].name).join(' + ')}));
-const all=[...products,...deals], byId=Object.fromEntries(all.map(p=>[p.id,p]));
+const {SIZE,labels,products,deals,all,byId,extras}=window.DastarkhawanMenu;
 // Each image is a view into a dedicated generated contact sheet. The rectangle
 // maintains its native aspect ratio while CSS crops it to the card's frame.
 function photo(item,cls='food-photo'){
@@ -58,28 +24,32 @@ function drawProduct(category){
  for(const p of products.filter(x=>x.category===category)){const tab=makeBtn('', 'product-tab',()=>{selected[category]=p.id;drawProduct(category);const viewer=$('[data-viewer="'+category+'"]');viewer.classList.add('model-change');window.foodStudios?.[category]?.nudge?.();setTimeout(()=>viewer.classList.remove('model-change'),280);const active=zone.querySelector('[aria-pressed=true]');active?.focus({preventScroll:true})});tab.append(element('span','',p.name));if(p.price)tab.append(element('small','',fmt(p.price)));tab.setAttribute('aria-pressed',String(selected[category]===p.id));tabs.append(tab)}
  const p=byId[selected[category]], detail=element('div','selected-product'), info=element('div','selection-info'),price=element('span','selection-price',fmt(p.price||SIZE[categorySizes.pizza]));info.append(element('h3','',p.name),element('p','',p.desc),price);detail.append(photo(p,'selected-photo'),info);zone.append(tabs,detail);
  if(category==='pizza')zone.append(sizeButtons(categorySizes.pizza,s=>{categorySizes.pizza=s;price.textContent=fmt(SIZE[s])}));
- const actions=element('div','product-actions');actions.append(makeBtn('Add to cart','button primary',()=>addToCart(p.id,category==='pizza'?categorySizes.pizza:null)));let full=element('a','button ghost','Full menu');full.href='#menu';full.addEventListener('click',()=>setFilter(category));actions.append(full);zone.append(actions)
+ const actions=element('div','product-actions');actions.append(makeBtn('Customize & add','button primary',()=>openCustomize(p.id,category==='pizza'?categorySizes.pizza:null)));let full=element('a','button ghost','Full menu');full.href='#menu';full.addEventListener('click',()=>setFilter(category));actions.append(full);zone.append(actions)
 }
 for(const cat of ['pizza','burger','shawarma','roll'])drawProduct(cat);
-let filter='deals', query='', menuSizes={};
+let filter='all', query='', sort='featured', menuSizes={};
 const grid=$('#menu-grid');
 function addTilt(card){if(reduced)return;card.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const b=card.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;card.style.setProperty('--rx',((.5-y)*10)+'deg');card.style.setProperty('--ry',((x-.5)*12)+'deg');card.style.setProperty('--lift','-4px');card.style.setProperty('--sx',(x*100)+'%');card.style.setProperty('--sy',(y*100)+'%')});card.addEventListener('pointerleave',()=>{card.style.setProperty('--rx','0deg');card.style.setProperty('--ry','0deg');card.style.setProperty('--lift','0px')})}
 function menuCard(p,i){
  const card=element('article','menu-card');card.style.setProperty('--i',Math.min(i,9));card.append(element('div','card-shine'));const visual=element('div','menu-image');let tag=element('span','menu-tag',p.category==='deals'?'SAVE '+fmt(p.regular-p.price):labels[p.category]);visual.append(tag);
- if(p.category==='deals'){for(const [id,q] of p.items.slice(0,3)){visual.append(photo(byId[id]));if(p.items.length===1&&q>1)visual.append(photo(byId[id]))}}
+ if(!Number.isInteger(p.index)&&p.category!=='deals'){visual.classList.add('menu-image-text');visual.append(element('span','menu-category-label',labels[p.category]));}
+ else if(p.category==='deals'){for(const [id,q] of p.items.slice(0,3)){visual.append(photo(byId[id]));if(p.items.length===1&&q>1)visual.append(photo(byId[id]))}}
  else visual.append(photo(p));card.append(visual);
  const c=element('div','menu-card-content');c.append(element('h3','',p.name),element('p','menu-description',p.desc));const pr=element('div','price-row'),price=element('strong','',fmt(p.price||SIZE[menuSizes[p.id]||'Medium']));pr.append(price);
  if(p.category==='deals'){const saving=element('div','');saving.append(element('del','',fmt(p.regular)));pr.append(saving)}
  c.append(pr);
  if(p.category==='pizza'){const current=menuSizes[p.id]||'Medium';c.append(sizeButtons(current,s=>{menuSizes[p.id]=s;price.textContent=fmt(SIZE[s])}))}
- c.append(makeBtn('Add to cart','button primary',()=>addToCart(p.id,p.category==='pizza'?(menuSizes[p.id]||'Medium'):null)));card.append(c);addTilt(card);return card
+ c.append(makeBtn(extras[p.category].length?'Customize & add':'Add to cart','button primary',()=>extras[p.category].length?openCustomize(p.id,p.category==='pizza'?(menuSizes[p.id]||'Medium'):null):addToCart(p.id,null)));card.append(c);addTilt(card);return card
 }
 function renderMenu(){
- grid.replaceChildren();const q=query.trim().toLowerCase();const shown=all.filter(p=>(filter==='all'||p.category===filter)&&(!q||(p.name+' '+p.desc).toLowerCase().includes(q)));$('#menu-count').textContent=shown.length+' '+(shown.length===1?'item':'items')+(filter==='deals'?' · curated bundle prices':'');
+ grid.replaceChildren();const q=query.trim().toLowerCase();const shown=all.filter(p=>(filter==='all'||p.category===filter)&&(!q||(p.name+' '+p.desc).toLowerCase().includes(q)));if(sort==='price-low')shown.sort((a,b)=>(a.price||SIZE.Medium)-(b.price||SIZE.Medium));
+ if(sort==='price-high')shown.sort((a,b)=>(b.price||SIZE.Medium)-(a.price||SIZE.Medium));
+ if(sort==='name')shown.sort((a,b)=>a.name.localeCompare(b.name));
+ $('#menu-count').textContent=shown.length+' '+(shown.length===1?'item':'items')+(filter==='deals'?' · curated bundle prices':'');
  if(!shown.length)grid.append(element('div','empty','No matching items. Try a different filter or search.'));else shown.forEach((p,i)=>grid.append(menuCard(p,i)))
 }
 function setFilter(f){filter=f;$$('.filters button').forEach(b=>{const a=b.dataset.filter===f;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a))});renderMenu()}
-$$('.filters button').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));$('#menu-search').addEventListener('input',e=>{query=e.target.value;renderMenu()});renderMenu();
+$$('.filters button').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));$('#menu-search').addEventListener('input',e=>{query=e.target.value;renderMenu()});$('#menu-sort').addEventListener('change',e=>{sort=e.target.value;renderMenu()});renderMenu();
 const nav=$('#nav'),navItems=$('.nav nav'),links=$$('.nav nav a'),toggle=$('.mobile-nav');
 toggle.addEventListener('click',()=>{let open=navItems.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open))});links.forEach(a=>a.addEventListener('click',()=>{navItems.classList.remove('open');toggle.setAttribute('aria-expanded','false')}));
 const chapters=$$('.chapter');let frame=false,activeChapter='pizza',progress={};
@@ -93,65 +63,121 @@ for(const viewer of $$('.viewer')){const category=viewer.dataset.viewer,motion=v
 if(!reduced){let targetX=0,targetY=0,x=0,y=0,raf=0;function step(){x+=(targetX-x)*.10;y+=(targetY-y)*.10;document.documentElement.style.setProperty('--px',(x*23).toFixed(2)+'px');document.documentElement.style.setProperty('--py',(y*16).toFixed(2)+'px');if(activeChapter!=='menu')window.foodStudios?.[activeChapter]?.pointer?.(x,y);if(Math.abs(x-targetX)+Math.abs(y-targetY)>.001){raf=requestAnimationFrame(step)}else raf=0}
  window.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;targetX=(e.clientX/innerWidth-.5)*2;targetY=(e.clientY/innerHeight-.5)*2;if(!raf)raf=requestAnimationFrame(step)},{passive:true});document.addEventListener('pointerleave',()=>{targetX=targetY=0;if(!raf)raf=requestAnimationFrame(step)})}
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');observer.unobserve(e.target)}}),{threshold:.1});$$('.reveal').forEach(el=>observer.observe(el));
-// Cart, delivery details and demonstration checkout.
-let cart={},toastTimer;
-const dialog=$('#cart-dialog'), form=$('#checkout-form');
+
+// A local cart stores only known product IDs and selections, never contact details.
+const MAX_QTY=20, CART_KEY='dastarkhawan.cart.v2';
+const dialog=$('#cart-dialog'), form=$('#checkout-form'), custom=$('#custom-dialog');
+let cart={},toastTimer,customItem=null,customTrigger=null,cartTrigger=null;
+function normalizeLine(id,size,selectedExtras=[],qty=1){
+ const item=Object.hasOwn(byId,id)?byId[id]:null;
+ if(!item||!Array.isArray(selectedExtras)||!Number.isInteger(qty)||qty<1||qty>MAX_QTY)return null;
+ if(item.category==='pizza'&&!Object.hasOwn(SIZE,size))return null;
+ if(item.category!=='pizza')size=null;
+ const options=extras[item.category].filter(x=>selectedExtras.includes(x.id));
+ const extraIds=options.map(x=>x.id);
+ const price=(size?SIZE[size]:item.price)+options.reduce((sum,x)=>sum+x.price,0);
+ const label=item.name+(size?' · '+size:'');
+ return {id,size,extraIds,label,detail:options.map(x=>x.name).join(', '),price,qty};
+}
+function lineKey(item){return JSON.stringify([item.id,item.size,item.extraIds])}
+function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(Object.values(cart).map(({id,size,extraIds,qty})=>({id,size,extraIds,qty}))))}catch{}}
+function restoreCart(){
+ try{const data=JSON.parse(localStorage.getItem(CART_KEY)||'[]');if(!Array.isArray(data))return;
+ for(const row of data.slice(0,100)){
+  if(!row||!Array.isArray(row.extraIds))continue;
+  const item=normalizeLine(row.id,row.size,row.extraIds,row.qty);if(item)cart[lineKey(item)]=item;
+ }}catch{}
+}
 function showToast(message,duration=5000){
  const toast=$('#toast');toast.textContent=message;toast.classList.add('show');
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),duration);
 }
-function openCart(){renderCart();if(!dialog.open)dialog.showModal()}
-function addToCart(id,size){
- const item=byId[id],key=item.category==='pizza'?id+'-'+size:id,label=item.name+(size?' · '+size:'');
- const price=size?SIZE[size]:item.price;
- if(!cart[key])cart[key]={label,price,qty:0};
- cart[key].qty++;openCart();
+function openCart(){if(!dialog.open){cartTrigger=document.activeElement;renderCart();dialog.showModal()}else renderCart()}
+function addToCart(id,size,selectedExtras=[],qty=1){
+ const item=normalizeLine(id,size,selectedExtras,qty);if(!item)return;
+ const key=lineKey(item),existing=cart[key];if(existing)existing.qty=Math.min(MAX_QTY,existing.qty+qty);else cart[key]=item;
+ saveCart();openCart();
 }
+function openCustomize(id,size){
+ const item=byId[id];if(!item)return;
+ customTrigger=document.activeElement;customItem={id,size:size||null};
+ $('#custom-name').textContent=item.name;$('#custom-description').textContent=item.desc;
+ $('#custom-size').replaceChildren();
+ if(item.category==='pizza'){
+  $('#custom-size').append(sizeButtons(size,s=>{customItem.size=s;updateCustomTotal()}));$('#custom-size').hidden=false;
+ }else $('#custom-size').hidden=true;
+ const optionList=$('#custom-extras');optionList.replaceChildren();
+ for(const extra of extras[item.category]){
+  const row=element('label','extra-row'),check=element('input');check.type='checkbox';check.value=extra.id;
+  check.addEventListener('change',updateCustomTotal);
+  row.append(check,element('span','',extra.name),element('strong','',fmt(extra.price)));optionList.append(row);
+ }
+ $('#custom-quantity').value='1';
+ updateCustomTotal();custom.showModal();
+}
+function customOptions(){return [...$('#custom-extras').querySelectorAll('input:checked')].map(x=>x.value)}
+function customQuantity(){return Math.max(1,Math.min(MAX_QTY,Number.parseInt($('#custom-quantity').value,10)||1))}
+function updateCustomTotal(){if(!customItem)return;const line=normalizeLine(customItem.id,customItem.size,customOptions(),customQuantity());$('#custom-total').textContent=line?fmt(line.price*line.qty):fmt(0)}
+$('#custom-quantity').addEventListener('input',updateCustomTotal);
+$('#custom-close').addEventListener('click',()=>custom.close());
+custom.addEventListener('click',e=>{if(e.target===custom)custom.close()});
+custom.addEventListener('close',()=>{if(!dialog.open)customTrigger?.focus({preventScroll:true})});
+$('#custom-form').addEventListener('submit',e=>{
+ e.preventDefault();if(!customItem)return;
+ const {id,size}=customItem,options=customOptions(),qty=customQuantity();
+ custom.close();addToCart(id,size,options,qty);cartTrigger=customTrigger;
+});
 $('#open-bag').addEventListener('click',openCart);
 for(const id of ['#close-bag','#continue-browsing'])$(id).addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-dialog.addEventListener('close',()=>$('#open-bag').focus({preventScroll:true}));
+dialog.addEventListener('close',()=>{if(cartTrigger?.isConnected)cartTrigger.focus({preventScroll:true});else $('#open-bag').focus({preventScroll:true})});
+function totals(){
+ const items=Object.values(cart);const subtotal=items.reduce((sum,item)=>sum+item.qty*item.price,0);
+ const delivery=subtotal&&$('#fulfillment').value==='delivery'?100:0;
+ return {subtotal,delivery,total:subtotal+delivery,count:items.reduce((sum,item)=>sum+item.qty,0)};
+}
 function renderCart(){
- const list=$('#cart-list'),items=Object.entries(cart).filter(([,v])=>v.qty>0);
- let total=0,count=0;list.replaceChildren();
+ const list=$('#cart-list'),items=Object.entries(cart);list.replaceChildren();
  if(!items.length)list.append(element('p','cart-empty','Your cart is empty. Explore the menu and add something to your table.'));
  for(const [id,item] of items){
-  total+=item.price*item.qty;count+=item.qty;
-  const r=element('div','cart-row'),details=element('div'),qty=element('div','qty');
-  details.append(element('strong','',item.label),element('small','',fmt(item.price*item.qty)));
-  const minus=makeBtn('−','',()=>{cart[id].qty--;renderCart()}),plus=makeBtn('+','',()=>{cart[id].qty++;renderCart()});
-  minus.setAttribute('aria-label','Decrease '+item.label);plus.setAttribute('aria-label','Increase '+item.label);
+  const r=element('div','cart-row'),details=element('div','cart-item-details'),qty=element('div','qty');
+  details.append(element('strong','',item.label));
+  if(item.detail)details.append(element('small','cart-extras',item.detail));
+  details.append(element('small','',fmt(item.price*item.qty)));
+  const remove=makeBtn('Remove','remove-item',()=>{delete cart[id];saveCart();renderCart()});details.append(remove);
+  const minus=makeBtn('−','',()=>{if(--cart[id].qty<1)delete cart[id];saveCart();renderCart()}),plus=makeBtn('+','',()=>{cart[id].qty=Math.min(MAX_QTY,cart[id].qty+1);saveCart();renderCart()});
+  minus.setAttribute('aria-label','Decrease '+item.label);plus.setAttribute('aria-label','Increase '+item.label);plus.disabled=item.qty>=MAX_QTY;
   qty.append(minus,element('span','',item.qty),plus);r.append(details,qty);list.append(r);
  }
- $('#bag-count').textContent=count;$('#cart-total').textContent=fmt(total);
- form.hidden=!count;
- $('#place-order').disabled=!count;
+ const {subtotal,delivery,total,count}=totals();
+ $('#bag-count').textContent=count;$('#cart-subtotal').textContent=fmt(subtotal);$('#cart-delivery').textContent=fmt(delivery);$('#cart-total').textContent=fmt(total);
+ form.hidden=!count;$('#place-order').disabled=!count;
 }
-const nameInput=$('#customer-name'),phoneInput=$('#customer-phone'),locationInput=$('#customer-location');
+const nameInput=$('#customer-name'),phoneInput=$('#customer-phone'),locationInput=$('#customer-location'),fulfillment=$('#fulfillment');
+function syncFulfillment(){const delivery=fulfillment.value==='delivery';$('#address-fields').hidden=!delivery;locationInput.required=delivery;if(!delivery)locationInput.setCustomValidity('');renderCart()}
+fulfillment.addEventListener('change',syncFulfillment);
 for(const input of [nameInput,phoneInput,locationInput])input.addEventListener('input',()=>input.setCustomValidity(''));
 form.addEventListener('submit',e=>{
- e.preventDefault();
- if(!Object.values(cart).some(item=>item.qty>0))return;
+ e.preventDefault();if(!Object.values(cart).some(item=>item.qty>0))return;
  nameInput.setCustomValidity(nameInput.value.trim().length<2?'Please enter your full name.':'');
  const digits=phoneInput.value.replace(/\D/g,'');
  phoneInput.setCustomValidity(digits.length<10||digits.length>15||!/^[+\d\s().-]+$/.test(phoneInput.value)?'Please enter a valid phone number.':'');
- locationInput.setCustomValidity(locationInput.value.trim().length<5?'Please enter a delivery address.':'');
+ locationInput.setCustomValidity(fulfillment.value==='delivery'&&locationInput.value.trim().length<5?'Please enter a delivery address.':'');
  if(!form.reportValidity())return;
- // Demo only: discard personal details and use a temporary confirmation flag.
- cart={};form.reset();renderCart();dialog.close();
- try{sessionStorage.setItem('dastarkhawan.orderConfirmed','1')}catch{}
- // The marker also permits confirmation when session storage is unavailable.
- const url=new URL(location.href);url.searchParams.set('order','confirmed');
- history.replaceState(null,'',url);location.reload();
+ // Only non-personal demo summary is persisted. No network request is made.
+ const summary=totals(),mode=fulfillment.value;
+ cart={};saveCart();form.reset();syncFulfillment();dialog.close();
+ try{sessionStorage.setItem('dastarkhawan.demoReceipt',JSON.stringify({total:summary.total,count:summary.count,mode}))}catch{}
+ const url=new URL(location.href);url.searchParams.set('order','demo');history.replaceState(null,'',url);location.reload();
 });
-renderCart();
+restoreCart();syncFulfillment();
 const confirmationURL=new URL(location.href);
-let confirmed=confirmationURL.searchParams.get('order')==='confirmed';
-try{confirmed=confirmed||sessionStorage.getItem('dastarkhawan.orderConfirmed')==='1';sessionStorage.removeItem('dastarkhawan.orderConfirmed')}catch{}
-if(confirmed){
+if(confirmationURL.searchParams.get('order')==='demo'){
  confirmationURL.searchParams.delete('order');history.replaceState(null,'',confirmationURL);
- setTimeout(()=>showToast('Thanks! Your order is on the way — demo confirmation.',9000),250);
+ let receipt=null;try{receipt=JSON.parse(sessionStorage.getItem('dastarkhawan.demoReceipt'));sessionStorage.removeItem('dastarkhawan.demoReceipt')}catch{}
+ $('#receipt-summary').textContent=receipt&&Number.isFinite(receipt.total)?receipt.count+' item(s) · '+fmt(receipt.total)+' · '+(receipt.mode==='pickup'?'Pickup':'Delivery'):'Checkout demonstration completed.';
+ $('#receipt-dialog').showModal();
 }
-// Read-only catalogue for project verification and future maintenance.
+$('#receipt-close').addEventListener('click',()=>$('#receipt-dialog').close());
 window.dastarkhawanCatalogue={pizzaSizes:SIZE,products,deals};
 })();

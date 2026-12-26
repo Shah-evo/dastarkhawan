@@ -13,3 +13,16 @@ Open `index.html` in a modern browser. All images and scripts are local, and Git
 - Syed Hussain Ali Hashmi
 - Sheikh Muhammad Huzaifa
 - Muhammad Burhan Moeed
+
+
+## Dastarkhawan 2.0 — Phase 1 frontend preview
+
+- Original animated 3D chapters and food illustrations retained.
+- Catalogue separated into `catalogue.js` (27 original items/deals plus 10 illustrative sides and drinks).
+- Full menu search, category filters and sorting.
+- Pizza sizes, paid extras, quantity controls, cart persistence and removal.
+- Delivery or pickup checkout with validated demo contact fields and an explicit demo receipt.
+- Added sides and drinks use text-based menu cards until approved food photos are supplied.
+- The delivery fee and added menu prices are sample values, not restaurant-approved prices.
+- No backend, live orders, payment collection or personal-data storage is included in this phase. Do not use this demo for real customers' orders.
+- Next phase: replace the local catalogue and demo checkout with secure database-backed services and admin access.
