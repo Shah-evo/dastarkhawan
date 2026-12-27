@@ -49,30 +49,32 @@ async function signIn(e){
 async function refresh(){
  if(!profile||busy)return;const generation=epoch;busy=true;$('refresh').disabled=true;
  try{
-  const rows=await api('/rest/v1/orders?select=id,created_at,fulfillment,status,total,is_demo,order_items(item_name,variant_size,quantity,extras,line_total)&is_demo=eq.true&order=created_at.desc&limit=100');
+  const contactColumns=/(^|\.)github\.io$/i.test(location.hostname)?'':'customer_name,phone,delivery_address,notes,';
+  const rows=await api('/rest/v1/orders?select=id,created_at,fulfillment,status,total,'+contactColumns+'order_items(item_name,variant_size,quantity,extras,line_total)&order=created_at.desc&limit=100');
   if(generation!==epoch)return;
   if(!Array.isArray(rows))throw new Error('Invalid orders response.');
-  orders=rows.filter(x=>x?.is_demo===true);render();msg($('dashboard-status'),'Updated '+new Date().toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi'}));
+  orders=rows.filter(x=>x&&typeof x.id==='string');render();msg($('dashboard-status'),'Updated '+new Date().toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi'}));
  }catch(error){if(generation!==epoch)return;if(error.status===401||error.status===403){resetSession('Session expired or access revoked. Please sign in again.');return}msg($('dashboard-status'),'Orders could not be refreshed. Please retry.','error');}
  finally{if(generation===epoch){busy=false;$('refresh').disabled=false;}}
 }
 function render(){
  $('count-all').textContent=orders.length;$('count-pending').textContent=orders.filter(o=>o.status==='pending').length;$('count-active').textContent=orders.filter(o=>['confirmed','preparing','ready','out_for_delivery'].includes(o.status)).length;$('count-completed').textContent=orders.filter(o=>o.status==='delivered').length;
  const term=$('search').value.trim().toLowerCase(),filter=$('filter').value;
- const visible=orders.filter(o=>(filter==='all'||o.status===filter)&&(!term||o.id.toLowerCase().includes(term)||(o.order_items||[]).some(i=>String(i.item_name).toLowerCase().includes(term))));
+ const visible=orders.filter(o=>(filter==='all'||o.status===filter)&&(!term||o.id.toLowerCase().includes(term)||String(o.customer_name||'').toLowerCase().includes(term)||(o.order_items||[]).some(i=>String(i.item_name).toLowerCase().includes(term))));
  $('empty').hidden=visible.length!==0;const tbody=$('orders');tbody.replaceChildren();
  for(const o of visible){
   const row=el('tr'),reference=el('td');const ref=el('span',o.id.slice(0,8).toUpperCase(),'order-id');ref.title=o.id;reference.append(ref,el('small',new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'short',timeStyle:'short'})));
+  const customer=el('td');if(!/(^|\.)github\.io$/i.test(location.hostname)){customer.append(el('strong',o.customer_name||'—'),el('small',o.phone||''));if(o.delivery_address)customer.append(el('small',o.delivery_address));if(o.notes)customer.append(el('small',o.notes))}else customer.append(el('span','Restricted on portfolio hosting.'));
   const food=el('td'),list=el('ul');for(const i of o.order_items||[]){const li=el('li',i.quantity+' × '+i.item_name+(i.variant_size?' · '+i.variant_size:''));if(Array.isArray(i.extras)&&i.extras.length)li.append(el('small',i.extras.map(x=>x.name).join(', ')));list.append(li)}food.append(list);
   const type=el('td',o.fulfillment==='pickup'?'Pickup':'Delivery');const total=el('td',money(o.total));const status=el('td');status.append(el('span',names[o.status]||'Unknown','status-pill '+(Object.hasOwn(names,o.status)?o.status:'')));
   const action=el('td'),buttons=el('div',null,'status-controls');
   for(const next of nextStates(o)){const button=el('button',next==='delivered'?'Complete':next==='out_for_delivery'?'Send out':next==='cancelled'?'Cancel':'Mark '+names[next].toLowerCase());button.type='button';button.disabled=updating.has(o.id);button.addEventListener('click',()=>updateStatus(o,next));buttons.append(button)}
-  if(!buttons.childElementCount)buttons.append(el('small','Final status'));action.append(buttons);row.append(reference,food,type,total,status,action);tbody.append(row);
+  if(!buttons.childElementCount)buttons.append(el('small','Final status'));action.append(buttons);row.append(reference,customer,food,type,total,status,action);tbody.append(row);
  }
 }
 async function updateStatus(order,next){
  if(updating.has(order.id)||!nextStates(order).includes(next)||!token)return;
- if(next==='cancelled'&&!window.confirm('Cancel this test order?'))return;
+ if(next==='cancelled'&&!window.confirm('Cancel this order?'))return;
  const generation=epoch;updating.add(order.id);render();msg($('dashboard-status'),'Saving status…');
  try{
   const rows=await api('/rest/v1/orders?id=eq.'+encodeURIComponent(order.id)+'&status=eq.'+encodeURIComponent(order.status)+'&select=id,status',{method:'PATCH',body:{status:next},extra:{Prefer:'return=representation'}});

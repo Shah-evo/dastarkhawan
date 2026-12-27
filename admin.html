@@ -6,30 +6,30 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dastarkhawan | Restaurant dashboard</title>
 <link rel="stylesheet" href="admin.css?v=20261227-menu">
-<script src="supabase-config.js?v=20261226-db-live" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin.js?v=20261227-menu" defer></script>
+<script src="supabase-config.js?v=20261228-production" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin.js?v=20261228-production" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>RESTAURANT MANAGEMENT</small></span></a><div class="top-actions"><a href="index.html#menu">View storefront</a><button id="logout" class="ghost" hidden>Sign out</button></div></header>
 <main>
 <section id="login-view" class="login-wrap">
- <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage saved test orders and, with owner or manager access, update the restaurant menu.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
+ <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage orders and, with owner or manager access, update the restaurant menu.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
  <form id="login-form" class="panel login-card"><h2>Staff sign in</h2><p class="muted">Enter your restaurant administrator credentials.</p><label for="email">Email address</label><input id="email" type="email" autocomplete="username" placeholder="owner@example.com" required maxlength="254"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="sign-in" class="gold" type="submit">Sign in</button><p id="login-error" class="message" role="status" aria-live="polite"></p></form>
 </section>
 <section id="dashboard" hidden>
- <div class="dashboard-head"><div><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1 id="workspace-heading">Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><span class="demo-badge">TEST ORDERS ONLY</span><button id="refresh" class="ghost">Refresh</button></div></div>
+ <div class="dashboard-head"><div><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1 id="workspace-heading">Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><button id="refresh" class="ghost">Refresh</button></div></div>
  <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button></nav>
  <section id="orders-view">
- <div class="metrics" aria-label="Overview of latest 100 test orders">
- <div class="panel metric"><p>Saved test orders</p><strong id="count-all">—</strong></div>
+ <div class="metrics" aria-label="Overview of latest 100 orders">
+ <div class="panel metric"><p>Orders</p><strong id="count-all">—</strong></div>
  <div class="panel metric"><p>Awaiting confirmation</p><strong id="count-pending">—</strong></div>
  <div class="panel metric"><p>In progress</p><strong id="count-active">—</strong></div>
- <div class="panel metric"><p>Completed test orders</p><strong id="count-completed">—</strong></div>
+ <div class="panel metric"><p>Completed orders</p><strong id="count-completed">—</strong></div>
  </div>
- <div class="panel orders-panel"><div class="orders-head"><div><h2>Recent test orders</h2><p class="muted">Latest 100 · refreshes every 15 seconds while open</p></div><div class="filters"><label class="sr-only" for="search">Search orders</label><input type="search" id="search" placeholder="Search order ID or food"><label class="sr-only" for="filter">Filter status</label><select id="filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Completed</option><option value="cancelled">Cancelled</option></select></div></div>
+ <div class="panel orders-panel"><div class="orders-head"><div><h2>Recent orders</h2><p class="muted">Latest 100 · refreshes every 15 seconds while open</p></div><div class="filters"><label class="sr-only" for="search">Search orders</label><input type="search" id="search" placeholder="Search order ID, customer or food"><label class="sr-only" for="filter">Filter status</label><select id="filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Completed</option><option value="cancelled">Cancelled</option></select></div></div>
  <p id="dashboard-status" class="message" role="status" aria-live="polite"></p>
- <div class="table-scroll"><table><thead><tr><th scope="col">Order / placed</th><th scope="col">Food selection</th><th scope="col">Type</th><th scope="col">Test total</th><th scope="col">Status</th><th scope="col">Update status</th></tr></thead><tbody id="orders"></tbody></table></div>
- <p id="empty" class="empty" hidden>No matching test orders. Save an order from the storefront to see it here.</p></div>
- <p class="footnote">This workspace displays demonstration orders only. The totals are not revenue; no real deliveries or payments are made.</p>
+ <div class="table-scroll"><table><thead><tr><th scope="col">Order / placed</th><th scope="col">Customer</th><th scope="col">Food selection</th><th scope="col">Type</th><th scope="col">Order total</th><th scope="col">Status</th><th scope="col">Update status</th></tr></thead><tbody id="orders"></tbody></table></div>
+ <p id="empty" class="empty" hidden>No orders match the selected filter.</p></div>
+ <p class="footnote">Orders appear after customers submit checkout. Confirm orders before preparing them. Protect customer contact details.</p>
  </section>
  <section id="menu-view" hidden>
   <div class="menu-intro"><div><h2>Menu management</h2><p class="muted">Edit items, prices, images and availability. Updates appear on the storefront after refresh.</p></div><button class="gold" id="menu-create" type="button">+ Add product</button></div>

@@ -1,140 +1,40 @@
 # Dastarkhawan — The Cinematic Table
+A restaurant ordering and management application, built around an interactive storefront, database-backed menu and protected staff workspace.
 
-An interactive restaurant website and university project built with HTML, CSS and JavaScript. Explore pizza, burgers, shawarma, rolls and ten combo deals through interactive 3D food models, cinematic scrolling, cursor-responsive backgrounds, and a searchable menu.
+## Current deployment (Phase 3.5)
+- Public menu and cart: https://shah-evo.github.io/dastarkhawan/
+- Staff dashboard: https://shah-evo.github.io/dastarkhawan/admin.html
+- GitHub Pages is a portfolio showcase, not commercial hosting. Real ordering and contact collection are intentionally closed there.
+- PostgreSQL is the only menu and price source of truth. When the database is unavailable, the storefront does not substitute local prices.
+- Owner/manager accounts can manage products, variants, deals, extras, availability and public food photos. Staff can manage order status.
+- Production checkout code is implemented for PKR cash on delivery/pickup, with validated Pakistani mobile numbers, delivery addresses, optional instructions and pending confirmation. Online payment integration is not included yet.
+- The former demonstration-order RPC has been removed, test records cleared, and the former Edge Function returns HTTP 410. Earlier migrations remain as historical setup steps; do not rerun them on the existing project.
+- New checkout requests are validated on the server; price/quantity totals are recalculated from the current database menu. Order and line creation is atomic. Request IDs and request fingerprints prevent duplicate orders and detect conflicting retries. Separate per-request/per-phone locks replace the single global lock, and each normalized phone may submit up to five valid new orders per rolling 15 minutes. The rate limit is a starting policy, adjustable for restaurant needs.
+- The security check uses Cloudflare Turnstile and verifies the returned hostname/action and success server-side. Public visitors have no direct permission to create or read orders; service credentials live only in the Edge Function environment. Contact information is not saved in browser storage; staff must protect it.
 
-The checkout supports pizza sizes, item quantities and delivery-details validation. It demonstrates order placement only; no actual delivery order is transmitted and no payment is collected.
+## Before enabling real ordering
+1. Obtain commercially permitted HTTPS hosting and a custom domain if desired. Set the restaurant's actual contact information, location, approved menu prices, food photos, delivery area/charges, opening hours and privacy/retention notice. The original illustrations are not actual food photographs unless replaced by the restaurant.
+2. Configure a Turnstile widget for the commercial domain. In Supabase Edge Function secrets set `ORDER_ALLOWED_ORIGIN` to the exact HTTPS origin (without trailing slash), and `TURNSTILE_SECRET_KEY` to the widget's secret. Do not place a secret or service role key in repository/client code.
+3. Deploy the same frontend to that hosting. In its public `supabase-config.js`, set `checkoutEnabled: true` and the widget's **public** `turnstileSiteKey`. Keep checkout disabled on GitHub Pages. Both browser and Edge Function block GitHub Pages checkout.
+4. Verify signed-in staff permissions, mobile checkout and Turnstile, rate-limiting and privacy safeguards. For a commercial deployment add provider-level traffic controls and monitor traffic and failures. Review database retention, backups and Supabase Auth password security.
+5. Validate the complete ordering flow on a separate staging database with a distinct approved staging origin and isolated test accounts. Run real concurrent load tests there, not on the live restaurant database.
+6. Only after this succeeds, set `restaurant_settings.accepting_orders=true` on the client-owned project. Set it false to pause ordering.
 
-## Run locally
+## Checks
+```sh
+node tests/frontend.test.cjs
+node tests/menu-api.test.cjs
+node tests/order-api.test.cjs
+```
+The checkout test launches 500 concurrent localhost HTTP requests using the actual Edge Function handler with a mocked CAPTCHA provider and database. It verifies successful requests and unique order IDs. `supabase/verify_production_ordering.sql` tests the real PostgreSQL RPC for 500 synthetic orders in one rolled-back transaction, plus closed-ordering, duplicate, per-phone, price and contact checks. The latter is sequential, not a 500-connection database benchmark. Never claim production capacity from these two tests alone.
 
-Open `index.html` in a modern browser. All images and scripts are local, and GitHub Pages can serve the repository root without a build step.
+## Database migrations
+Apply in order only to a new dedicated project (existing project already migrated):
+1. `202612260001_phase2.sql`
+2. `202612260002_saved_demo_orders.sql`
+3. `202612270001_admin_menu_management.sql`
+4. `202612280001_production_ordering.sql`
 
-## Developers
+Deploy `supabase/functions/submit-order/index.ts` as `submit-order` with JWT verification disabled because the function independently validates public API key, approved origin and server-side anti-bot challenge; keep the service-only RPC inaccessible to browser roles. Deploy the 410 stub for old cached clients if the old endpoint previously existed. Set up an active owner profile with the client's own Supabase Auth account.
 
-- Syed Hussain Ali Hashmi
-- Sheikh Muhammad Huzaifa
-- Muhammad Burhan Moeed
-
-
-## Dastarkhawan 2.0 — Phase 1 frontend preview
-
-- Original animated 3D chapters and food illustrations retained.
-- Catalogue separated into `catalogue.js` (27 original items/deals plus 10 illustrative sides and drinks).
-- Full menu search, category filters and sorting.
-- Pizza sizes, paid extras, quantity controls, cart persistence and removal.
-- Delivery or pickup checkout with validated demo contact fields and an explicit demo receipt.
-- Added sides and drinks feature matching illustrative AI-generated food photographs in an optimized WebP contact sheet. Replace demonstration imagery with restaurant-approved photos for production.
-- The delivery fee and added menu prices are sample values, not restaurant-approved prices.
-- No backend, live orders, payment collection or personal-data storage is included in this phase. Do not use this demo for real customers' orders.
-- Next phase: replace the local catalogue and demo checkout with secure database-backed services and admin access.
-
-
-## Phase 2 — database-connected menu demo
-
-The repository includes a complete Supabase migration for a dedicated restaurant
-project. It seeds all 27 food products, ten deals, seven categories, 20
-pizza-size variants, ten extras and the sample delivery fee. It also creates
-private tables for staff profiles, order history, order items, payment records,
-discounts and audit events. No real orders or payments are accepted yet.
-
-The Dastarkhawan demonstration is configured for the dedicated Supabase project. Do not rerun its migration against that existing project.
-
-### Activate the database for a new client
-
-1. Create a **new dedicated** Supabase project on an appropriate plan. Do not
-   purchase subscriptions without deciding the budget.
-2. In its SQL Editor, run the complete
-   `supabase/migrations/202612260001_phase2.sql` exactly once. Do not run it
-   against another project's production data.
-3. Run `supabase/verify_phase2.sql`. It should report 27 products, ten deals,
-   seven categories, 20 variants, ten extras. All thirteen tables must have
-   RLS enabled. Only the seven catalogue tables have read-only browser grants;
-   private tables and all browser writes are denied. The invoker menu RPC
-   should return 27 products and ten deals as anon.
-4. In project settings, copy the HTTPS Project URL and the **publishable**
-   key starting with `sb_publishable_`. Never use a secret key, service-role
-   key, database password or connection string in frontend code.
-5. Update `supabase-config.js`: set `enabled: true`, `url` and the
-   `publishableKey`. The website loads the menu from `get_public_menu()`.
-6. Deploy the updated configuration. Check that the menu status displays
-   "Database-connected menu · demo checkout only". Change one sample price
-   using the Supabase table editor, refresh, verify, and restore the original.
-7. If connection fails, the website explicitly marks the fallback catalogue
-   as a demonstration. The public menu API and catalogue tables are read-only; private tables
-   are not accessible to browser roles. Never publish credentials with elevated privileges.
-
-The checkout continues to simulate an order without collecting or transmitting
-personal information. Phase 3 will introduce authenticated administration and
-server-validated order creation. Live payments require later merchant approval.
-
-### Local tests
-
-`node tests/frontend.test.cjs` and `node tests/menu-api.test.cjs`
-
-The SQL migration and Supabase API must additionally be verified in the actual
-project; mocked API tests do not prove that a remote database exists.
-
-## Phase 3A — persistent test checkout and protected order dashboard
-
-- The public storefront saves **test orders only** to PostgreSQL, with no real
-  names, phone numbers, addresses, notes or payment details. A fixed fictional
-  customer is used for all demo orders. It is not a live delivery service.
-- The Edge Function `submit-demo-order` accepts the public publishable API key
-  and sends selected product IDs, extras, quantities, delivery/pickup and expected
-  total to the server-only SQL RPC. The database calculates every price, rejects
-  unavailable items and changed prices, and saves the order and line items in
-  one transaction. An idempotent request ID prevents duplicate orders on retry.
-- For a free public demonstration, the API limits submissions to 40 saved
-  orders per rolling hour and 500 retained test orders. The owner can disable
-  demo ordering via `restaurant_settings.demo_orders_enabled`. Actual restaurant
-  fulfillment stays disabled. No checkout succeeds on a disconnected fallback.
-- Apply `supabase/migrations/202612260002_saved_demo_orders.sql` once after
-  Phase 2, then deploy `supabase/functions/submit-demo-order/index.ts` as
-  `submit-demo-order` with JWT verification disabled **because the function
-  validates the public API key itself** and uses server-only credentials.
-  When deploying for another client, update the allowed origin in the function
-  and configure the corresponding project's publishable key, never a secret.
-- Open `admin.html` for the protected staff dashboard. The project owner
-  creates a staff user in Supabase Authentication and explicitly provisions its
-  `public.profiles` record with the matching auth user UUID, display name,
-  role ('owner', 'manager', or 'staff') and active=true. Do not grant owner access
-  to unverified accounts. The dashboard does not offer public signup and holds
-  session tokens only in memory; sign in again after a reload or expiry.
-- Authenticated non-staff users have no order access. Staff may see orders
-  only after their active profile is verified through RLS, and only the status
-  column is editable; the database enforces valid transitions.
-- Dashboard auto-refreshes every 15 seconds, displays the latest 100 test
-  orders, and has search and status filters. No financial report or actual
-  revenue is represented by the test totals.
-
-Run `node tests/frontend.test.cjs`, `node tests/menu-api.test.cjs` and
-`node tests/order-api.test.cjs` to test local code. Verify the deployed Edge
-Function and dashboard in the project before enabling real customer ordering.
-
-## Phase 3B — owner/manager menu management
-
-Open the existing staff dashboard and choose **Menu management**. Owner and
-manager accounts can create and edit products, all four pizza size prices and
-availability, product extras, deal prices and components. Staff accounts retain
-order-management access but cannot change the catalogue.
-
-Products, deals and extras can be hidden or restored rather than deleted.
-Historical order snapshots remain unchanged. Deals with an unavailable component
-or unavailable pizza size are automatically excluded from the customer menu.
-A product's category is fixed after creation to preserve references.
-
-Optional food photographs are converted in the browser to WebP (maximum
-1280 pixels on the longest side), then uploaded to the public `menu-photos`
-Storage bucket (2 MB maximum per object). The bucket only allows new, uniquely
-named WebP objects from authorized owners/managers; there is no client overwrite,
-delete, or public listing policy. Original sample photos remain in place until
-replaced. Old/orphaned image files are retained for owner review and can be
-cleaned up via the Storage dashboard; never upload personal or private files.
-The storefront accepts only validated file paths from this bucket, not arbitrary
-external image URLs.
-
-Apply `supabase/migrations/202612270001_admin_menu_management.sql` once after
-Phase 3A. The public RPC remains backward compatible and includes optional
-photo_paths. The new admin RPCs are SECURITY INVOKER and all relevant tables
-use role-based RLS. `node tests/menu-api.test.cjs` covers both synthetic and
-database-supplied image paths. All trial data edits should be restored before
-showing the demo to potential clients.
+**Important:** Before real order collection use commercial hosting; the current project is a controlled portfolio showcase. No payment gateway or live restaurant delivery operation has been activated.

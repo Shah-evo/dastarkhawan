@@ -1,4 +1,4 @@
-// Read-only Supabase menu adapter. Demo checkout remains independent of the database.
+// The live database is the menu source of truth. On outage, no sample prices are rendered.
 (() => {
 'use strict';
 const sizes=['Small','Medium','Large','Family'];
@@ -52,11 +52,11 @@ function adapt(payload,demo){
   const item={id:d.id,category:'deals',name:d.name,price:d.price,regular,photoPath:safePhotoPath(d.photo_path)?d.photo_path:undefined,desc:descriptions.join(' + '),items};
   deals.push(item);lookup[item.id]=item;
  }
- return {SIZE:demo.SIZE,labels,products,deals,all:[...products,...deals],byId:lookup,extras,deliveryFee:payload.delivery_fee};
+ return {SIZE:demo.SIZE,labels,products,deals,all:[...products,...deals],byId:lookup,extras,deliveryFee:payload.delivery_fee,acceptingOrders:payload.accepting_orders===true};
 }
 async function load(demo,config,fetcher=fetch){
- const fallback={...demo,deliveryFee:100};
- if(!config?.enabled)return {data:fallback,mode:'demo'};
+ const fallback={SIZE:demo.SIZE,labels:demo.labels,products:[],deals:[],all:[],byId:Object.create(null),extras:Object.fromEntries(Object.keys(demo.labels).map(k=>[k,[]])),deliveryFee:0,acceptingOrders:false};
+ if(!config?.enabled)return {data:fallback,mode:'unavailable'};
  let timer;
  try{
   const url=new URL(config.url);
@@ -72,7 +72,7 @@ async function load(demo,config,fetcher=fetch){
   if(!response.ok)throw new Error('Menu unavailable ('+response.status+')');
   return {data:adapt(await response.json(),demo),mode:'database'};
  }catch(error){
-  console.warn('Dastarkhawan menu connection unavailable; using labeled demo catalogue.');
+  console.warn('Dastarkhawan menu connection unavailable; menu temporarily unavailable.');
   return {data:fallback,mode:'unavailable'};
  }finally{clearTimeout(timer)}
 }

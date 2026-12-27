@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 global.window={};
-require(path.join(root,'catalogue.js'));
+require(path.join(root,'tests/menu-fixture.js'));
 require(path.join(root,'menu-api.js'));
 const demo=window.DastarkhawanMenu,api=window.DastarkhawanMenuApi;
 const seed={
@@ -11,11 +11,11 @@ const seed={
  products:demo.products.map(p=>({...p,price:p.price??null,sizes:p.category==='pizza'?demo.SIZE:{}})),
  deals:demo.deals.map(d=>({id:d.id,name:d.name,price:d.price,items:d.items.map(([id,qty,size])=>[id,qty,size??null])})),
  extras:Object.entries(demo.extras).flatMap(([category,rows])=>rows.map(e=>({...e,category}))),
- delivery_fee:100
+ delivery_fee:100,accepting_orders:true
 };
 (async()=>{
  const menu=api.adapt(seed,demo);
- assert.equal(menu.all.length,37);
+ assert.equal(menu.all.length,37);assert.equal(menu.acceptingOrders,true);
  assert.equal(menu.products.length,27);
  assert.equal(menu.deals.length,10);
  assert.equal(menu.byId['pizza-fajita'].sizes.Medium,1200);
@@ -48,7 +48,7 @@ const seed={
  let calls=0;
  const config={enabled:true,url:'https://example.supabase.co',publishableKey:'sb_publishable_mock'};
  const fetcher=async(url,init)=>{calls++;assert.equal(url,'https://example.supabase.co/rest/v1/rpc/get_public_menu');assert.equal(init.headers.apikey,'sb_publishable_mock');assert.equal(init.method,'POST');return {ok:true,json:async()=>seed}};
- assert.equal((await api.load(demo,{enabled:false},fetcher)).mode,'demo');
+ const offline=await api.load(demo,{enabled:false},fetcher);assert.equal(offline.mode,'unavailable');assert.equal(offline.data.all.length,0);assert.equal(offline.data.acceptingOrders,false);
  assert.equal(calls,0);
  assert.equal((await api.load(demo,config,fetcher)).mode,'database');
  assert.equal(calls,1);

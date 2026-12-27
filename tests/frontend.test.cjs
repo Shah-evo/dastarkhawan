@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'main.js'),'utf8');
-const catalogue=fs.readFileSync(path.join(root,'catalogue.js'),'utf8');
+const catalogue=fs.readFileSync(path.join(root,'tests/menu-fixture.js'),'utf8');
 const ctx=vm.createContext({window:{},console});
 vm.runInContext(catalogue,ctx);
 vm.runInContext('const {SIZE,labels,products,deals,all,byId,extras}=window.DastarkhawanMenu;const MAX_QTY=20;'+source.slice(source.indexOf('function normalizeLine'),source.indexOf('function saveCart')),ctx);
