@@ -109,3 +109,32 @@ project; mocked API tests do not prove that a remote database exists.
 Run `node tests/frontend.test.cjs`, `node tests/menu-api.test.cjs` and
 `node tests/order-api.test.cjs` to test local code. Verify the deployed Edge
 Function and dashboard in the project before enabling real customer ordering.
+
+## Phase 3B — owner/manager menu management
+
+Open the existing staff dashboard and choose **Menu management**. Owner and
+manager accounts can create and edit products, all four pizza size prices and
+availability, product extras, deal prices and components. Staff accounts retain
+order-management access but cannot change the catalogue.
+
+Products, deals and extras can be hidden or restored rather than deleted.
+Historical order snapshots remain unchanged. Deals with an unavailable component
+or unavailable pizza size are automatically excluded from the customer menu.
+A product's category is fixed after creation to preserve references.
+
+Optional food photographs are converted in the browser to WebP (maximum
+1280 pixels on the longest side), then uploaded to the public `menu-photos`
+Storage bucket (2 MB maximum per object). The bucket only allows new, uniquely
+named WebP objects from authorized owners/managers; there is no client overwrite,
+delete, or public listing policy. Original sample photos remain in place until
+replaced. Old/orphaned image files are retained for owner review and can be
+cleaned up via the Storage dashboard; never upload personal or private files.
+The storefront accepts only validated file paths from this bucket, not arbitrary
+external image URLs.
+
+Apply `supabase/migrations/202612270001_admin_menu_management.sql` once after
+Phase 3A. The public RPC remains backward compatible and includes optional
+photo_paths. The new admin RPCs are SECURITY INVOKER and all relevant tables
+use role-based RLS. `node tests/menu-api.test.cjs` covers both synthetic and
+database-supplied image paths. All trial data edits should be restored before
+showing the demo to potential clients.

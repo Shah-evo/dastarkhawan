@@ -3,6 +3,7 @@
 'use strict';
 const sizes=['Small','Medium','Large','Family'];
 const photoLimits={pizza:4,burger:3,shawarma:3,roll:3,sides:4,drinks:4};
+const safePhotoPath=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]webp$/.test(x);
 const safeId=x=>typeof x==='string'&&/^[a-z0-9-]{1,120}$/.test(x);
 const posMoney=x=>Number.isInteger(x)&&x>0&&x<=1000000;
 const nonNegativeMoney=x=>Number.isInteger(x)&&x>=0&&x<=100000;
@@ -21,7 +22,7 @@ function adapt(payload,demo){
   if(!safeId(p.id)||Object.hasOwn(lookup,p.id)||!Object.hasOwn(photoLimits,p.category)||
     !validText(p.name,150)||typeof p.desc!=='string'||p.desc.length>1000)throw new Error('Invalid product');
   if(p.index!==null&&p.index!==undefined&&(!Number.isInteger(p.index)||p.index<0||p.index>photoLimits[p.category]))throw new Error('Invalid image index');
-  const item={id:p.id,category:p.category,name:p.name,desc:p.desc,index:p.index??undefined};
+  const item={id:p.id,category:p.category,name:p.name,desc:p.desc,index:p.index??undefined,photoPath:safePhotoPath(p.photo_path)?p.photo_path:undefined};
   if(p.category==='pizza'){
    const choices={};
    for(const s of sizes){if(Object.hasOwn(p.sizes||{},s)){if(!posMoney(p.sizes[s]))throw new Error('Invalid size price');choices[s]=p.sizes[s]}}
@@ -48,7 +49,7 @@ function adapt(payload,demo){
    regular+=qty*price;descriptions.push((qty>1?qty+' × ':'')+(size?size+' ':'')+p.name);
    return size?[id,qty,size]:[id,qty];
   });
-  const item={id:d.id,category:'deals',name:d.name,price:d.price,regular,desc:descriptions.join(' + '),items};
+  const item={id:d.id,category:'deals',name:d.name,price:d.price,regular,photoPath:safePhotoPath(d.photo_path)?d.photo_path:undefined,desc:descriptions.join(' + '),items};
   deals.push(item);lookup[item.id]=item;
  }
  return {SIZE:demo.SIZE,labels,products,deals,all:[...products,...deals],byId:lookup,extras,deliveryFee:payload.delivery_fee};
@@ -75,5 +76,5 @@ async function load(demo,config,fetcher=fetch){
   return {data:fallback,mode:'unavailable'};
  }finally{clearTimeout(timer)}
 }
-window.DastarkhawanMenuApi={adapt,load};
+window.DastarkhawanMenuApi={adapt,load,safePhotoPath};
 })();

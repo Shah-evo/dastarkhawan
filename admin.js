@@ -20,6 +20,7 @@ async function api(path,{method='GET',body,auth=true,extra={}}={}){
  return data;
 }
 function resetSession(message=''){
+ window.DastarkhawanMenuAdmin?.reset();showWorkspace('orders');$('menu-tab').hidden=true;
  epoch++;token=null;profile=null;orders=[];busy=false;updating.clear();clearInterval(timer);timer=null;
  $('dashboard').hidden=true;$('logout').hidden=true;$('login-view').hidden=false;$('password').value='';$('orders').replaceChildren();
  for(const id of ['count-all','count-pending','count-active','count-completed'])$(id).textContent='—';
@@ -36,7 +37,9 @@ async function signIn(e){
   const p=Array.isArray(rows)?rows[0]:null;
   if(!p?.active||!['owner','manager','staff'].includes(p.role))throw new Error('This account has no active restaurant staff access. Ask the project owner to assign a profile.');
   profile=p;epoch++;$('login-view').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;$('welcome').textContent='Signed in as '+p.display_name+' · '+p.role;
-  msg($('login-error'),'');await refresh();
+  msg($('login-error'),'');showWorkspace('orders');$('menu-tab').hidden=!['owner','manager'].includes(p.role);
+  if(!$('menu-tab').hidden)window.DastarkhawanMenuAdmin?.connect({api,upload:uploadMenuPhoto,isActive:()=>Boolean(token&&profile?.active&&['owner','manager'].includes(profile.role)),onAuthError:()=>resetSession('Session expired or access revoked. Please sign in again.')});
+  await refresh();
   if(token)timer=setInterval(()=>{if(!document.hidden)refresh()},15000);
  }catch(error){
   if(sessionToken&&token===sessionToken){try{await api('/auth/v1/logout?scope=local',{method:'POST'})}catch{}}
@@ -79,6 +82,22 @@ async function updateStatus(order,next){
  }catch(error){if(generation!==epoch)return;if(error.status===401||error.status===403){resetSession('Session expired or access revoked. Please sign in again.');return}msg($('dashboard-status'),'Status could not be saved. Refresh and try again.','error');}
  finally{if(generation===epoch){updating.delete(order.id);render();}}
 }
+async function uploadMenuPhoto(blob,path){
+ if(!token||!profile?.active||!['owner','manager'].includes(profile.role))throw new Error('Menu access denied.');
+ if(!/^[0-9a-f-]{36}[.]webp$/.test(path)||blob.type!=='image/webp'||blob.size>2097152)throw new Error('Invalid image.');
+ const response=await fetch(config.url+'/storage/v1/object/menu-photos/'+path,{
+  method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+token,'Content-Type':'image/webp','x-upsert':'false'},body:blob,signal:AbortSignal.timeout(30000)});
+ if(!response.ok){const error=new Error('Photo upload failed. Check the file or connection.');error.status=response.status;throw error}
+ return path;
+}
+function showWorkspace(kind){
+ const menu=kind==='menu'&&!$('menu-tab').hidden;
+ $('orders-view').hidden=menu;$('menu-view').hidden=!menu;$('refresh').hidden=menu;
+ $('orders-tab').setAttribute('aria-pressed',String(!menu));$('menu-tab').setAttribute('aria-pressed',String(menu));
+ $('workspace-heading').textContent=menu?'Menu & catalogue':'Service overview';
+ if(menu)window.DastarkhawanMenuAdmin?.load();
+}
+$('orders-tab').addEventListener('click',()=>showWorkspace('orders'));$('menu-tab').addEventListener('click',()=>showWorkspace('menu'));
 $('login-form').addEventListener('submit',signIn);$('refresh').addEventListener('click',refresh);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);
 $('logout').addEventListener('click',async()=>{if(token){try{await api('/auth/v1/logout?scope=local',{method:'POST'})}catch{}}resetSession()});
 })();

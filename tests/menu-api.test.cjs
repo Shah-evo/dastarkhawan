@@ -21,6 +21,18 @@ const seed={
  assert.equal(menu.byId['pizza-fajita'].sizes.Medium,1200);
  assert.equal(menu.byId['deal-fajita-zinger'].regular,1600);
  assert.equal(menu.extras.pizza.length,3);
+ const photographed=structuredClone(seed);
+ const photoPath='12345678-1234-4234-8234-123456789abc.webp';
+ photographed.products[0].photo_path=photoPath;
+ photographed.deals[0].photo_path=photoPath;
+ photographed.products[1].photo_path='https://untrusted.example/photo.webp';
+ photographed.products[2].photo_path='../private.webp';
+ const photoMenu=api.adapt(photographed,demo);
+ assert.equal(photoMenu.products[0].photoPath,photoPath);
+ assert.equal(photoMenu.deals[0].photoPath,photoPath);
+ assert.equal(photoMenu.products[1].photoPath,undefined);
+ assert.equal(photoMenu.products[2].photoPath,undefined);
+
  const changed=structuredClone(seed);changed.products.find(p=>p.id==='pizza-fajita').sizes.Medium=1350;
  changed.products.find(p=>p.id==='burger-zinger').price=460;
  changed.delivery_fee=175;

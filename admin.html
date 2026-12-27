@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dastarkhawan | Restaurant dashboard</title>
-<link rel="stylesheet" href="admin.css?v=20261226-orders">
-<script src="supabase-config.js?v=20261226-db-live" defer></script><script src="admin.js?v=20261226-orders" defer></script>
+<link rel="stylesheet" href="admin.css?v=20261227-menu">
+<script src="supabase-config.js?v=20261226-db-live" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin.js?v=20261227-menu" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>RESTAURANT MANAGEMENT</small></span></a><div class="top-actions"><a href="index.html#menu">View storefront</a><button id="logout" class="ghost" hidden>Sign out</button></div></header>
 <main>
 <section id="login-view" class="login-wrap">
- <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to review saved test orders and update their preparation and delivery status.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
+ <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage saved test orders and, with owner or manager access, update the restaurant menu.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
  <form id="login-form" class="panel login-card"><h2>Staff sign in</h2><p class="muted">Enter your restaurant administrator credentials.</p><label for="email">Email address</label><input id="email" type="email" autocomplete="username" placeholder="owner@example.com" required maxlength="254"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="sign-in" class="gold" type="submit">Sign in</button><p id="login-error" class="message" role="status" aria-live="polite"></p></form>
 </section>
 <section id="dashboard" hidden>
- <div class="dashboard-head"><div><p class="eyebrow">ORDER MANAGEMENT</p><h1>Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><span class="demo-badge">TEST ORDERS ONLY</span><button id="refresh" class="ghost">Refresh</button></div></div>
+ <div class="dashboard-head"><div><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1 id="workspace-heading">Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><span class="demo-badge">TEST ORDERS ONLY</span><button id="refresh" class="ghost">Refresh</button></div></div>
+ <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button></nav>
+ <section id="orders-view">
  <div class="metrics" aria-label="Overview of latest 100 test orders">
  <div class="panel metric"><p>Saved test orders</p><strong id="count-all">—</strong></div>
  <div class="panel metric"><p>Awaiting confirmation</p><strong id="count-pending">—</strong></div>
@@ -28,7 +30,25 @@
  <div class="table-scroll"><table><thead><tr><th scope="col">Order / placed</th><th scope="col">Food selection</th><th scope="col">Type</th><th scope="col">Test total</th><th scope="col">Status</th><th scope="col">Update status</th></tr></thead><tbody id="orders"></tbody></table></div>
  <p id="empty" class="empty" hidden>No matching test orders. Save an order from the storefront to see it here.</p></div>
  <p class="footnote">This workspace displays demonstration orders only. The totals are not revenue; no real deliveries or payments are made.</p>
+ </section>
+ <section id="menu-view" hidden>
+  <div class="menu-intro"><div><h2>Menu management</h2><p class="muted">Edit items, prices, images and availability. Updates appear on the storefront after refresh.</p></div><button class="gold" id="menu-create" type="button">+ Add product</button></div>
+  <div class="panel menu-panel">
+   <div class="menu-toolbar"><div class="menu-tabs" aria-label="Menu types"><button type="button" data-menu-kind="products" aria-pressed="true">Products</button><button type="button" data-menu-kind="deals" aria-pressed="false">Deals</button><button type="button" data-menu-kind="extras" aria-pressed="false">Extras</button></div><button class="ghost" id="menu-refresh" type="button">Refresh</button></div>
+   <div class="menu-filter-row"><input id="menu-search-admin" type="search" placeholder="Search menu" aria-label="Search menu"><select id="menu-category-admin" aria-label="Filter by category"><option value="all">All categories</option></select><select id="menu-availability-admin" aria-label="Filter by availability"><option value="all">All items</option><option value="available">Available</option><option value="hidden">Hidden</option></select></div>
+   <p id="menu-admin-status" class="message" role="status" aria-live="polite"></p>
+   <div id="menu-admin-list" class="menu-admin-list"></div><p id="menu-admin-empty" class="empty" hidden>No matching menu items.</p>
+  </div>
+  <p class="footnote">Hide an item instead of deleting it to preserve deal references and order history. A deal is shown to customers only when all its components are available. Uploaded photos are public menu artwork; do not upload private documents or personal photographs.</p>
+ </section>
 </section>
+<dialog id="menu-editor" aria-labelledby="menu-editor-title" class="editor-dialog">
+ <form id="menu-editor-form" class="editor-form">
+  <div class="editor-head"><h2 id="menu-editor-title">Edit menu item</h2><button id="menu-editor-close" type="button" aria-label="Close menu editor">×</button></div>
+  <div id="menu-editor-fields"></div><p id="menu-editor-status" class="message" role="status" aria-live="polite"></p>
+  <div class="editor-actions"><button class="ghost" type="button" id="menu-editor-cancel">Cancel</button><button class="gold" type="submit" id="menu-editor-save">Save item</button></div>
+ </form>
+</dialog>
 </main>
 </body>
 </html>
