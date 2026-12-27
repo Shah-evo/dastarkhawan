@@ -5,19 +5,19 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dastarkhawan | Restaurant dashboard</title>
-<link rel="stylesheet" href="admin.css?v=20261227-menu">
-<script src="supabase-config.js?v=20261228-production" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin.js?v=20261228-production" defer></script>
+<link rel="stylesheet" href="admin.css?v=20261228-analytics">
+<script src="supabase-config.js?v=20261228-production" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin-analytics.js?v=20261228-analytics" defer></script><script src="admin.js?v=20261228-analytics" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>RESTAURANT MANAGEMENT</small></span></a><div class="top-actions"><a href="index.html#menu">View storefront</a><button id="logout" class="ghost" hidden>Sign out</button></div></header>
 <main>
 <section id="login-view" class="login-wrap">
- <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage orders and, with owner or manager access, update the restaurant menu.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
+ <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage orders and, with owner or manager access, update the restaurant menu and view sales analytics.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
  <form id="login-form" class="panel login-card"><h2>Staff sign in</h2><p class="muted">Enter your restaurant administrator credentials.</p><label for="email">Email address</label><input id="email" type="email" autocomplete="username" placeholder="owner@example.com" required maxlength="254"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="sign-in" class="gold" type="submit">Sign in</button><p id="login-error" class="message" role="status" aria-live="polite"></p></form>
 </section>
 <section id="dashboard" hidden>
  <div class="dashboard-head"><div><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1 id="workspace-heading">Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><button id="refresh" class="ghost">Refresh</button></div></div>
- <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button></nav>
+ <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button><button id="analytics-tab" type="button" aria-pressed="false" hidden>Sales analytics</button></nav>
  <section id="orders-view">
  <div class="metrics" aria-label="Overview of latest 100 orders">
  <div class="panel metric"><p>Orders</p><strong id="count-all">—</strong></div>
@@ -40,6 +40,50 @@
    <div id="menu-admin-list" class="menu-admin-list"></div><p id="menu-admin-empty" class="empty" hidden>No matching menu items.</p>
   </div>
   <p class="footnote">Hide an item instead of deleting it to preserve deal references and order history. A deal is shown to customers only when all its components are available. Uploaded photos are public menu artwork; do not upload private documents or personal photographs.</p>
+ </section>
+ <section id="analytics-view" hidden aria-labelledby="analytics-title">
+  <div class="analytics-head">
+   <div><h2 id="analytics-title">Sales performance</h2><p class="muted">Track completed order value, order activity and best-selling menu items.</p></div>
+   <div class="analytics-actions"><button id="analytics-reload" class="ghost" type="button">Refresh report</button><button id="analytics-export" class="gold analytics-export" type="button" disabled>Export CSV</button></div>
+  </div>
+  <div class="panel analytics-filters">
+   <div class="analytics-presets" role="group" aria-label="Report date range">
+    <button data-period="today" type="button" aria-pressed="false">Today</button>
+    <button data-period="7" type="button" aria-pressed="false">7 days</button>
+    <button data-period="30" type="button" aria-pressed="true">30 days</button>
+    <button data-period="90" type="button" aria-pressed="false">90 days</button>
+    <button data-period="month" type="button" aria-pressed="false">This month</button>
+   </div>
+   <form id="analytics-range" class="analytics-date-form">
+    <label>From<input type="date" id="analytics-start" required></label>
+    <label>To<input type="date" id="analytics-end" required></label>
+    <button class="ghost" type="submit">Apply</button>
+   </form>
+  </div>
+  <div class="analytics-reportline"><p id="analytics-period-label" class="muted"></p><p class="message" id="analytics-status" role="status" aria-live="polite">Select a reporting period.</p></div>
+  <div id="analytics-results" hidden>
+   <div class="analytics-kpis">
+    <article class="panel analytics-kpi primary-kpi"><p>Completed order value</p><strong id="analytics-sales">Rs. 0</strong><small>Includes delivery, after discounts</small></article>
+    <article class="panel analytics-kpi"><p>Total orders</p><strong id="analytics-orders">0</strong><small>All statuses</small></article>
+    <article class="panel analytics-kpi"><p>Completed orders</p><strong id="analytics-completed">0</strong><small id="analytics-completion-rate">0% completed</small></article>
+    <article class="panel analytics-kpi"><p>Avg. completed order</p><strong id="analytics-average">Rs. 0</strong><small>Completed order value ÷ completed orders</small></article>
+    <article class="panel analytics-kpi"><p>Open orders</p><strong id="analytics-open">0</strong><small id="analytics-open-value">Rs. 0 in open orders</small></article>
+    <article class="panel analytics-kpi"><p>Cancelled orders</p><strong id="analytics-cancelled">0</strong><small id="analytics-cancel-rate">0% cancelled</small></article>
+   </div>
+   <div id="analytics-empty" class="analytics-empty panel" hidden><strong>No orders in this period yet</strong><p class="muted">Sales metrics and charts will update when customer orders are recorded. No sample sales are shown.</p></div>
+   <div class="analytics-grid">
+    <article class="panel analytics-chart-panel">
+     <div class="analytics-card-head"><div><h3>Performance over time</h3><p class="muted">By order placement date · PKT</p></div><div class="analytics-toggle" role="group" aria-label="Chart metric"><button data-chart="sales" type="button" aria-pressed="true">Order value</button><button data-chart="orders" type="button" aria-pressed="false">Orders</button></div></div>
+     <div id="analytics-chart" class="analytics-chart" aria-label="Daily performance chart"></div>
+     <p id="analytics-chart-detail" class="analytics-chart-detail muted" aria-live="polite">Select a point for daily details.</p>
+     <details class="analytics-details"><summary>View daily values</summary><div class="table-scroll"><table class="analytics-table"><thead><tr><th scope="col">Date</th><th scope="col">Orders</th><th scope="col">Completed</th><th scope="col">Completed value</th></tr></thead><tbody id="analytics-daily"></tbody></table></div></details>
+    </article>
+    <article class="panel analytics-status-panel"><div class="analytics-card-head"><div><h3>Order status</h3><p class="muted">Current status of orders in period</p></div></div><div id="analytics-status-breakdown" class="analytics-breakdown"></div></article>
+    <article class="panel analytics-best-panel"><div class="analytics-card-head"><div><h3>Best-selling menu items</h3><p class="muted">Top 10 by quantity in completed orders</p></div></div><div class="table-scroll"><table class="analytics-table"><thead><tr><th scope="col">Menu item</th><th scope="col">Qty sold</th><th scope="col">Item value</th></tr></thead><tbody id="analytics-best"></tbody></table></div><p class="muted analytics-note">Item value includes selected extras, before order discounts and delivery. Deals count as a bundle.</p></article>
+    <article class="panel analytics-sales-panel"><div class="analytics-card-head"><div><h3>Sales breakdown</h3><p class="muted">Completed orders only</p></div></div><dl class="analytics-value-list"><div><dt>Food &amp; extras</dt><dd id="analytics-merchandise">Rs. 0</dd></div><div><dt>Delivery fees</dt><dd id="analytics-delivery-fees">Rs. 0</dd></div><div><dt>Discounts</dt><dd id="analytics-discounts">Rs. 0</dd></div><div class="analytics-net"><dt>Completed order value</dt><dd id="analytics-net">Rs. 0</dd></div></dl><h3 class="analytics-method-heading">Delivery vs. pickup</h3><div id="analytics-methods" class="analytics-breakdown"></div></article>
+   </div>
+   <p class="footnote">The reporting period uses order placement dates in Asia/Karachi and each order’s current status. Completed order value is not verified cash received or profit; payment reconciliation is not included.</p>
+  </div>
  </section>
 </section>
 <dialog id="menu-editor" aria-labelledby="menu-editor-title" class="editor-dialog">
