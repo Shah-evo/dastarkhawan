@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),crypto=require('node:crypto'),http=require('node:http');
 const root=path.join(__dirname,'..');
 global.window={};require(path.join(root,'order-api.js'));const api=window.DastarkhawanOrderApi;
-const config={enabled:true,checkoutEnabled:true,url:'https://testing.supabase.co',publishableKey:'sb_publishable_test',turnstileSiteKey:'public-test'};
+const config={enabled:true,checkoutEnabled:true,orderOrigin:'https://restaurant.example',url:'https://testing.supabase.co',publishableKey:'sb_publishable_test',turnstileSiteKey:'public-test'};
 const origin='https://restaurant.example';
 const items=[{id:'side-fries',size:null,qty:1,extraIds:[],price:1}];
 const contact={customerName:'QA Customer',phone:'03990000001',address:'QA delivery address',notes:''};
@@ -30,6 +30,8 @@ const req=(body,key='sb_publishable_test',site=origin)=>new Request(config.url+'
 (async()=>{
  assert.equal(api.canOrder(config,{acceptingOrders:true},'restaurant.example','https:'),true);
  assert.equal(api.canOrder(config,{acceptingOrders:true},'shah-evo.github.io','https:'),false);
+ assert.equal(api.canOrder(config,{acceptingOrders:true},'other.example','https:'),false);
+ assert.equal(api.canOrder(config,{acceptingOrders:true},'restaurant.example','https:','https://restaurant.example:8443'),false);
  assert.equal(api.canOrder(config,{acceptingOrders:false},'restaurant.example','https:'),false);
  assert.equal(api.canOrder({...config,checkoutEnabled:false},{acceptingOrders:true},'restaurant.example','https:'),false);
  assert.equal(api.buildPayload(items,'pickup',180,contact,'valid-new').requestId,payload.requestId);

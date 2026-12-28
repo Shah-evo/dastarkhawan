@@ -1,0 +1,18 @@
+# No backend credentials, tests or migrations are deployed. Only the public build.
+[build]
+  command = "node scripts/build-site.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Do not collect orders in preview contexts even if a production variable is set.
+[context.deploy-preview.environment]
+  DASTARKHAWAN_CHECKOUT_ENABLED = "false"
+  DASTARKHAWAN_ONLINE_PAYMENTS_ENABLED = "false"
+  DASTARKHAWAN_PAYFAST_ENABLED = "false"
+
+[context.branch-deploy.environment]
+  DASTARKHAWAN_CHECKOUT_ENABLED = "false"
+  DASTARKHAWAN_ONLINE_PAYMENTS_ENABLED = "false"
+  DASTARKHAWAN_PAYFAST_ENABLED = "false"

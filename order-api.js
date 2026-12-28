@@ -11,11 +11,11 @@ function buildPayload(items,fulfillment,total,contact,challengeToken,makeUUID=()
  return {...body,requestId:pending.requestId,challengeToken};
 }
 function clearPending(){pending=null}
-function canOrder(config,menu,hostname=location.hostname,protocol=location.protocol){
- return config?.enabled&&config?.checkoutEnabled===true&&menu?.acceptingOrders===true&&protocol==='https:'&&hostname&&!/(^|\.)github\.io$/i.test(hostname)&&typeof config.turnstileSiteKey==='string'&&config.turnstileSiteKey.length>0;
+function canOrder(config,menu,hostname=location.hostname,protocol=location.protocol,origin=globalThis.location?.origin??protocol+"//"+hostname){
+ return config?.enabled&&config?.checkoutEnabled===true&&menu?.acceptingOrders===true&&protocol==='https:'&&hostname&&!/(^|\.)github\.io$/i.test(hostname)&&config.orderOrigin===origin&&origin===protocol+'//'+hostname&&typeof config.turnstileSiteKey==='string'&&config.turnstileSiteKey.length>0;
 }
 async function submit(config,payload,fetcher=fetch){
- if(!config?.enabled||config.checkoutEnabled!==true||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey))throw new Error('Ordering is currently closed.');
+ if(!config?.enabled||config.checkoutEnabled!==true||!config.orderOrigin||(globalThis.location&&globalThis.location.origin!==config.orderOrigin)||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey))throw new Error('Ordering is currently closed.');
  const response=await fetcher(config.url+'/functions/v1/submit-order',{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(55000),cache:'no-store'});
  const json=await response.json();
  if(!response.ok)throw new Error(typeof json?.error==='string'?json.error:'Could not save your order. Try again.');

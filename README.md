@@ -1,7 +1,7 @@
 # Dastarkhawan — The Cinematic Table
 A restaurant ordering and management application, built around an interactive storefront, database-backed menu and protected staff workspace.
 
-## Current deployment (Phase 7)
+## Current deployment (Phase 8 hosting preparation)
 - Public menu and cart: https://shah-evo.github.io/dastarkhawan/
 - Staff dashboard: https://shah-evo.github.io/dastarkhawan/admin.html
 - Guest order tracking: https://shah-evo.github.io/dastarkhawan/track.html
@@ -42,6 +42,7 @@ Apply in order only to a new dedicated project (existing project already migrate
 6. `202612280003_customer_tracking.sql`
 7. `202612280004_communication.sql`
 8. `202612280005_secure_payments.sql`
+9. `202612280006_payfast.sql`
 
 Deploy `supabase/functions/submit-order/index.ts` as `submit-order` with JWT verification disabled because the function independently validates public API key, approved origin and server-side anti-bot challenge; keep the service-only RPC inaccessible to browser roles. Deploy the 410 stub for old cached clients if the old endpoint previously existed. Set up an active owner profile with the client's own Supabase Auth account.
 
@@ -110,3 +111,7 @@ PayFast's [merchant FAQ](https://premierpayfast.com/faqs/) describes wallets, ca
 3. Store secrets only in Supabase: `PAYFAST_MODE=sandbox`, `PAYFAST_MERCHANT_ID`, `PAYFAST_SECURED_KEY`, `PAYFAST_MERCHANT_NAME`, securely random independent `PAYFAST_CALLBACK_SECRET` (32+ characters), provider-confirmed `PAYFAST_STATUS_BASE` on the mode-specific host and `PAYFAST_STATUS_IP` for inquiry (confirm with PayFast). Set `PAYFAST_CONTRACT_CONFIRMED=true` only once the contract matches the implementation. Set `PAYFAST_CHECKOUT_ENABLED=true` only in test mode for staging tests. Existing commercial-origin/Turnstile controls still required.
 4. Enable database `accepting_orders`, `online_payments_enabled` and `payfast_enabled`, and frontend `checkoutEnabled`, `onlinePaymentsEnabled`, `payfastEnabled` only in staging. Test all four eligible instruments, pending/failed/mismatched payments, duplicate/replayed callbacks, expiry, browser return, reconciliation and verified orders. Webhook callback only triggers authenticated inquiry; never trusts browser data, callback amount or claimed success. Delayed/missing callbacks require merchant reconciliation; there is no manual mark-paid or refund button. If webhook delivery fails, merchant dashboard support must reconcile before releasing orders.
 5. In client-owned production, use approved live gateway and credentials, confirmed production endpoints and all commercial hosting controls. Turn off PayFast flags to pause sessions while retaining the callback credentials for existing payments. Never enable GitHub Pages checkout. Keep provider onboarding fees outside the first-month infrastructure budget unless explicitly agreed.
+
+## Phase 8 — Commercial hosting preparation
+
+The Netlify-ready, dependency-free static release is built with `node scripts/build-site.mjs` into `dist`; `netlify.toml` defines the build and excludes backend sources and test fixtures from the hosted files. The default release is a closed preview. The GitHub Pages portfolio remains closed; real checkout and online payments require the verified client-owned project and exact HTTPS origin. See [Production hosting and domain setup](PRODUCTION_HOSTING.md) for configuration, security headers, free subdomain, environment settings and custom-domain migration. Run `node tests/hosting.test.cjs` for hosting-specific safety checks. No paid domain or subscription is assumed. Phase 9 (final acceptance testing and handover) is separate.

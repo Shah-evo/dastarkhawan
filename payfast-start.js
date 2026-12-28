@@ -13,7 +13,7 @@ if(typeof module!=='undefined'&&module.exports){module.exports={validateForm};re
 const form=document.getElementById('start-form'),status=document.getElementById('status'),button=document.getElementById('continue'),email=document.getElementById('email');
 let code=location.hash.slice(1);try{history.replaceState(null,'',location.pathname)}catch{}
 const c=window.DastarkhawanConfig;
-if(!codePattern.test(code)||location.protocol!=='https:'||/(^|\.)github\.io$/i.test(location.hostname)||!c?.enabled||c.checkoutEnabled!==true||c.onlinePaymentsEnabled!==true||c.payfastEnabled!==true||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey)){code='';return}
+if(!codePattern.test(code)||location.protocol!=='https:'||/(^|\.)github\.io$/i.test(location.hostname)||!c?.enabled||c.orderOrigin!==location.origin||c.checkoutEnabled!==true||c.onlinePaymentsEnabled!==true||c.payfastEnabled!==true||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey)){code='';return}
 form.hidden=false;status.textContent='Your payment method is selected on PayFast.';
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(button.disabled||!code)return;button.disabled=true;status.textContent='Opening secure checkout…';
