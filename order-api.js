@@ -2,9 +2,10 @@
 (() => {
 'use strict';
 let pending=null;
-function buildPayload(items,fulfillment,total,contact,challengeToken,makeUUID=()=>crypto.randomUUID(),paymentMethod="cod"){
+function buildPayload(items,fulfillment,total,contact,challengeToken,makeUUID=()=>crypto.randomUUID(),paymentMethod="cod",paymentGateway=null){
  const selections=items.map(({id,size,extraIds,qty})=>({id,size:size??null,extraIds:[...extraIds],qty}));
  const body={items:selections,fulfillment,paymentMethod,expectedTotal:total,customerName:contact.customerName.trim(),phone:contact.phone.trim(),address:fulfillment==='delivery'?contact.address.trim():null,notes:contact.notes?.trim()||null};
+ if(paymentMethod==="online"&&paymentGateway)body.paymentGateway=paymentGateway;
  const signature=JSON.stringify(body);
  if(pending?.signature!==signature)pending={signature,requestId:makeUUID()};
  return {...body,requestId:pending.requestId,challengeToken};
@@ -20,7 +21,7 @@ async function submit(config,payload,fetcher=fetch){
  if(!response.ok)throw new Error(typeof json?.error==='string'?json.error:'Could not save your order. Try again.');
  if(!(/^[a-f0-9-]{36}$/i.test(json.order_id||''))||!Number.isInteger(json.total)||json.total!==payload.expectedTotal||typeof json.status!=='string'||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(json.tracking_code||'')))throw new Error('Order confirmation was incomplete. Retry to recover your order.');
  if(json.payment_method!==payload.paymentMethod||!(payload.paymentMethod==="cod"?json.payment_status==="not_applicable":["unpaid","review","verified"].includes(json.payment_status)))throw new Error("Payment confirmation was incomplete. Retry safely.");
- return {...json,checkout_url:paymentLink(json.checkout_url)};
+ return {...json,checkout_url:paymentLink(json.checkout_url),payfast_ready:payload.paymentGateway==="payfast"&&json.payfast_ready===true};
 }
 function paymentLink(value){
  try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&

@@ -22,7 +22,7 @@ async function lookup(config,code,fetcher=fetch){
  if(!['cod','online'].includes(row.payment_method)||!['not_applicable','unpaid','verified','review'].includes(row.payment_status))throw new Error('Tracking is temporarily unavailable. Please try again.');
  let checkout_url=null;
  try{const u=new URL(row.checkout_url);if(u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['getsafepay.com','sandbox.api.getsafepay.com'].includes(u.hostname)&&u.pathname==='/checkout/pay')checkout_url=u.href}catch{}
- return {status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at,payment_method:row.payment_method,payment_status:row.payment_status,checkout_url};
+ return {status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at,payment_method:row.payment_method,payment_status:row.payment_status,checkout_url,payfast_ready:row.payfast_ready===true};
 }
 const api={normalizeCode,steps,label,detail,terminal,lookup,dateText};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
@@ -50,7 +50,7 @@ function render(row){
  const unpaid=row.payment_method==='online'&&row.payment_status!=='verified';
  if(unpaid&&row.status==='pending'){$('current-status').textContent='Awaiting payment';$('status-description').textContent=row.payment_status==='review'?'Payment session needs reconciliation. Contact the restaurant before attempting another payment.':'Payment is not verified. The restaurant will not prepare this order until verified.'}
  $('tracking-payment').textContent=row.payment_method==='cod'?'Payment: cash on delivery / pickup':row.payment_status==='verified'?'Online payment: verified':'Online payment: not verified';
- const pay=$('tracking-pay');pay.hidden=!(unpaid&&row.checkout_url);if(!pay.hidden)pay.href=row.checkout_url;else pay.removeAttribute?.('href');
+ const pay=$('tracking-pay');pay.hidden=!(unpaid&&(row.checkout_url||row.payfast_ready));if(!pay.hidden){pay.href=row.payfast_ready?'payfast-start.html#'+encodeURIComponent(active):row.checkout_url;pay.textContent=row.payfast_ready?'Continue to PayFast':'Continue to Safepay';}else pay.removeAttribute?.('href');
  $('placed-time').textContent=dateText(row.created_at);$('updated-time').textContent=dateText(row.status_updated_at);
  const list=$('status-steps');list.replaceChildren();
  const sequence=row.status==='cancelled'?['cancelled']:steps(row.fulfillment);

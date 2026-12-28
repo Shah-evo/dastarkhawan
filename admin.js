@@ -105,15 +105,15 @@ async function loadPayments(){
   const data=await api('/rest/v1/rpc/get_payment_summary',{method:'POST',body:{}});
   if(generation!==epoch)return;
   if(!data||!Array.isArray(data.records)||!Number.isFinite(data.verified_value))throw new Error('Invalid summary.');
-  $('payment-availability').textContent=data.enabled?'Online payments enabled in database settings. Gateway and commercial checkout must also be configured.':'Online payments disabled until the restaurant configures and tests its merchant gateway.';
+  $('payment-availability').textContent=data.enabled?'Online payments enabled in database settings. PayFast: '+(data.payfast_enabled?'enabled':'disabled')+'. Gateway and commercial checkout must also be configured.':'Online payments disabled. PayFast supports Easypaisa, JazzCash, bank cards and Raast after merchant activation.';
   $('payment-verified-value').textContent=money(data.verified_value);$('payment-verified-count').textContent=data.verified_count;$('payment-awaiting-count').textContent=data.awaiting_count;
   const tbody=$('payment-records');tbody.replaceChildren();$('payment-empty').hidden=data.records.length!==0;
   for(const p of data.records){
    const tr=el('tr'),ref=el('td',String(p.order_id).slice(0,8).toUpperCase());ref.title=String(p.order_id);
-   const provider=el('td',p.provider==='safepay_production'?'Safepay · Live':'Safepay · Sandbox');
+   const provider=el('td',p.provider?.startsWith('payfast_')?'PayFast · '+(p.provider==='payfast_production'?'Live':'Sandbox'):p.provider==='safepay_production'?'Safepay · Live':'Safepay · Sandbox');
    const status=p.status==='verified'?'Verified':p.status!=='pending'?p.status:p.session_state==='review'||p.session_state==='creating'?'Reconciliation needed':p.session_state==='created'?'Awaiting payment':'Not initiated';
    const dates=el('td',new Date(p.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}));if(p.verified_at)dates.append(el('small','Verified '+new Date(p.verified_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})));
-   tr.append(ref,provider,el('td',money(p.amount)),el('td',status),el('td',String(p.provider_reference).startsWith('local:')?'Not assigned':p.provider_reference),dates);tbody.append(tr);
+   tr.append(ref,provider,el('td',money(p.amount)),el('td',status),el('td',String(p.provider_reference).startsWith('local:')?'Not assigned':(p.provider_transaction_id||p.provider_reference)),dates);tbody.append(tr);
   }
   msg($('payment-status'),'Updated '+new Date().toLocaleTimeString('en-PK',{timeZone:'Asia/Karachi'}));
  }catch(e){if(generation!==epoch)return;if(e.status===403||e.status===401){resetSession('Session expired or access revoked. Please sign in again.');return}msg($('payment-status'),'Payment records unavailable. Try refreshing.','error')}

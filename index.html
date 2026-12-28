@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#080807"><meta name="description" content="Discover Dastarkhawan's pizzas, burgers, shawarmas, rolls and deals in a cinematic interactive dining experience.">
 <title>Dastarkhawan — The Cinematic Table</title>
 <link rel="stylesheet" href="styles.css?v=20261226-photos"><link rel="stylesheet" href="menu-photos.css?v=20261227-menu"><link rel="stylesheet" href="contact.css?v=20261228-communication">
-<script src="catalogue.js?v=20261228-payments" defer></script><script src="supabase-config.js?v=20261228-payments" defer></script><script src="menu-api.js?v=20261228-payments" defer></script><script src="order-api.js?v=20261228-payments" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261228-payments" defer></script><script src="contact.js?v=20261228-communication" defer></script>
+<script src="catalogue.js?v=20261228-payfast" defer></script><script src="supabase-config.js?v=20261228-payfast" defer></script><script src="menu-api.js?v=20261228-payfast" defer></script><script src="order-api.js?v=20261228-payfast" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261228-payfast" defer></script><script src="contact.js?v=20261228-communication" defer></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -133,6 +133,7 @@
     </div>
     <div class="cart-list" id="cart-list"></div>
     <div class="cart-bottom">
+      <p class="checkout-note" id="payment-options-preview"><strong>Payment options</strong> · Cash on delivery / pickup, Safepay and PayFast (Easypaisa, JazzCash, bank cards &amp; Raast). Online methods require merchant activation.</p>
       <div class="cart-totals"><div><span>Subtotal</span><span id="cart-subtotal">Rs. 0</span></div><div><span>Delivery</span><span id="cart-delivery">Rs. 0</span></div><div class="total"><span>Total</span><strong id="cart-total">Rs. 0</strong></div></div>
       <form id="checkout-form">
         <h3>Order details</h3><label for="fulfillment">Order type</label><select id="fulfillment"><option value="delivery">Delivery</option><option value="pickup">Pickup</option></select>
@@ -141,7 +142,7 @@
           <label for="customer-phone">Mobile number</label><input id="customer-phone" type="tel" autocomplete="tel" maxlength="25" placeholder="03XX XXXXXXX" required disabled>
           <div id="delivery-address-field"><label for="delivery-address">Delivery address</label><textarea id="delivery-address" autocomplete="street-address" maxlength="500" minlength="5" rows="2" required disabled></textarea></div>
           <label for="order-notes">Special instructions (optional)</label><textarea id="order-notes" maxlength="300" rows="2" disabled></textarea>
-          <label for="payment-method">Payment method</label><select id="payment-method"><option value="cod">Cash on delivery / pickup</option><option value="online" disabled>Online payment · Safepay</option></select>
+          <label for="payment-method">Payment method</label><select id="payment-method"><option value="cod">Cash on delivery / pickup</option><option value="online" disabled>Online payment · Safepay</option><option value="payfast" disabled>PayFast · Easypaisa, JazzCash, cards &amp; Raast</option></select>
           <p id="payment-note" class="checkout-note">Online payment is currently unavailable. Your contact details are shared with authorized restaurant staff only. Never enter card details in this form.</p>
           <div id="checkout-challenge"></div>
         </div>
@@ -171,7 +172,7 @@
   <p id="receipt-code-hint" class="checkout-note">Keep this code private and save it to track your order for 30 days.</p>
   <button id="receipt-copy" class="button ghost" type="button">Copy tracking code</button>
   <p id="receipt-copy-state" role="status" class="checkout-note"></p>
-  <a class="button primary" id="receipt-pay" href="payment-return.html" target="_blank" rel="noopener noreferrer" hidden>Pay with Safepay</a>
+  <a class="button primary" id="receipt-pay" href="payment-return.html" target="_blank" rel="noopener noreferrer" hidden>Continue to secure payment</a>
   <a class="button primary" id="receipt-track" href="track.html" rel="noreferrer">Track my order</a>
   <button id="receipt-close" class="button primary" type="button">Continue exploring</button>
  </div>

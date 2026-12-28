@@ -5,6 +5,7 @@ window.DastarkhawanConfig = Object.freeze({
   publishableKey: "sb_publishable_D1uloJamK23qEr42I2zfQA__ipBEAO4",
   checkoutEnabled: false,
   onlinePaymentsEnabled: false, // Premium only; requires approved gateway and backend configuration
+  payfastEnabled: false, // Requires merchant acceptance and server-side PayFast configuration
   turnstileSiteKey: ""
 });
 

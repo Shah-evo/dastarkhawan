@@ -1,3 +1,40 @@
+// PayFast hosted checkout; merchant must verify exact status contract before activation.
+function payfastConfig(forNewSession=true){
+ const mode=Deno.env.get("PAYFAST_MODE"),merchant=Deno.env.get("PAYFAST_MERCHANT_ID"),key=Deno.env.get("PAYFAST_SECURED_KEY"),name=Deno.env.get("PAYFAST_MERCHANT_NAME"),callbackSecret=Deno.env.get("PAYFAST_CALLBACK_SECRET"),statusBase=Deno.env.get("PAYFAST_STATUS_BASE"),statusIp=Deno.env.get("PAYFAST_STATUS_IP");
+ if(!["sandbox","production"].includes(mode)||!/^\d{1,20}$/.test(merchant||"")||!key||!name||!callbackSecret||callbackSecret.length<32||!statusBase||!statusIp||Deno.env.get("PAYFAST_CONTRACT_CONFIRMED")!=="true"||(forNewSession&&Deno.env.get("PAYFAST_CHECKOUT_ENABLED")!=="true"))return null;
+ // UAT host is in the official hosted checkout guide. Production and inquiry
+ // details require written merchant confirmation before enabling.
+ const host=mode==="sandbox"?"ipguat.apps.net.pk":"ipg1.apps.net.pk";
+ let u;try{u=new URL(statusBase);if(u.origin!=="https://"+host||u.username||u.password||u.search||u.hash||!/^\/[A-Za-z0-9/_-]*$/.test(u.pathname)||statusBase.endsWith("/"))return null}catch{return null}
+ const root="https://"+host+"/Ecommerce/api/Transaction";
+ return {mode,merchant,key,name,callbackSecret,statusBase,statusIp,provider:"payfast_"+mode,tokenUrl:root+"/GetAccessToken",action:root+"/PostTransaction"};
+}
+async function payfastMac(gateway,basket){
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey("raw",enc.encode(gateway.callbackSecret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const result=await crypto.subtle.sign("HMAC",key,enc.encode(gateway.provider+":"+basket));
+ return Array.from(new Uint8Array(result),x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function payfastJson(url,init){
+ const res=await fetch(url,{...init,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+ if(!res.ok)throw new Error("PayFast unavailable");
+ const row=await res.json();if(!row||typeof row!=="object"||Array.isArray(row))throw new Error("Invalid PayFast response");return row;
+}
+
+async function createPayfastCheckout(gateway,orderId,amount,returnOrigin,phone,base){
+ const basket=orderId.replace(/-/g,"");
+ if(!/^[0-9a-f]{32}$/.test(basket)||!Number.isSafeInteger(amount)||amount<1||amount>1100000)throw new Error("Invalid order");
+ const body=new URLSearchParams({MERCHANT_ID:gateway.merchant,SECURED_KEY:gateway.key,BASKET_ID:basket,TXNAMT:String(amount),CURRENCY_CODE:"PKR"});
+ const token=await payfastJson(gateway.tokenUrl,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},body});
+ if(String(token.MERCHANT_ID)!==gateway.merchant||typeof token.ACCESS_TOKEN!=="string"||token.ACCESS_TOKEN.length<10||token.ACCESS_TOKEN.length>2048)throw new Error("Invalid PayFast session");
+ const returnUrl=returnOrigin+"/payment-return.html";
+ const notify=new URL(base+"/functions/v1/payfast-webhook");notify.searchParams.set("basket",basket);notify.searchParams.set("proof",await payfastMac(gateway,basket));
+ return {basket,payload:{action:gateway.action,fields:{
+  MERCHANT_ID:gateway.merchant,MERCHANT_NAME:gateway.name,TOKEN:token.ACCESS_TOKEN,BASKET_ID:basket,TXNAMT:String(amount),CURRENCY_CODE:"PKR",
+  CUSTOMER_MOBILE_NO:phone.replace(/[\s-]/g,""),ORDER_DATE:new Date().toISOString().slice(0,10),PROCCODE:"00",
+  SIGNATURE:crypto.randomUUID(),VERSION:"DASTARKHAWAN-1.0",TXNDESC:"Restaurant order",TRAN_TYPE:"ECOMM_PURCHASE",
+  SUCCESS_URL:returnUrl,FAILURE_URL:returnUrl,CHECKOUT_URL:notify.href
+ }}};
+}
 // Safepay v1 hosted checkout protocol, based on the provider's official
 // getsafepay/safepay-node SDK and WHMCS status lookup. API init takes rupees;
 // confirmation strictly requires provider base/quote amounts in minor units.
@@ -84,15 +121,17 @@ Deno.serve(async (req) => {
     for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>16000){await reader.cancel();return reply(413,{error:"Order is too large."});}input+=decoder.decode(value,{stream:true});}
     input+=decoder.decode();
     let body;try{body=JSON.parse(input)}catch{return reply(400,{error:"Invalid JSON."})}
-    if(!body||Array.isArray(body)||typeof body!=="object"||Object.keys(body).some(k=>!["requestId","fulfillment","items","expectedTotal","customerName","phone","address","notes","challengeToken","paymentMethod"].includes(k))||
+    if(!body||Array.isArray(body)||typeof body!=="object"||Object.keys(body).some(k=>!["requestId","fulfillment","items","expectedTotal","customerName","phone","address","notes","challengeToken","paymentMethod","paymentGateway"].includes(k))||
        typeof body.requestId!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))||
        !["delivery","pickup"].includes(body.fulfillment)||!Array.isArray(body.items)||body.items.length<1||body.items.length>20||
        !Number.isInteger(body.expectedTotal)||body.expectedTotal<1||body.expectedTotal>1100000)
       return reply(400,{error:"Invalid order details."});
     const method=body.paymentMethod??"cod";
     if(!["cod","online"].includes(method))return reply(400,{error:"Invalid payment method."});
-    const gateway=method==="online"?safepayConfig():null;
-    if(method==="online"&&(!gateway||Deno.env.get("SAFEPAY_CHECKOUT_ENABLED")!=="true"))
+    const choice=body.paymentGateway??(method==="online"?"safepay":null);
+    if((method==="online"&&!["safepay","payfast"].includes(choice))||(method==="cod"&&choice!==null))return reply(400,{error:"Invalid payment gateway."});
+    const gateway=method==="online"?(choice==="payfast"?payfastConfig():safepayConfig()):null;
+    if(method==="online"&&(!gateway||(choice==="safepay"&&Deno.env.get("SAFEPAY_CHECKOUT_ENABLED")!=="true")))
       return reply(503,{error:"Online payments are currently unavailable. Choose cash instead."});
     const allowedItemKeys=["id","size","extraIds","qty"];
     if(body.items.some(i=>!i||typeof i!=="object"||Array.isArray(i)||Object.keys(i).some(k=>!allowedItemKeys.includes(k))||
@@ -129,7 +168,7 @@ Deno.serve(async (req) => {
     if(!response.ok){const code=typeof result?.message==="string"?result.message:"";return Object.hasOwn(messages,code)?reply(code==="ORDER_RATE_LIMIT"?429:code==="ORDERING_CLOSED"?503:409,{error:messages[code],code}):reply(503,{error:"Could not save order. Try again."});}
     if(typeof result?.order_id!=="string"||!Number.isInteger(result.total)||typeof result.status!=="string"||typeof result.tracking_code!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.tracking_code)))return reply(503,{error:"Could not verify order. Retry safely."});
     const receipt={order_id:result.order_id,total:result.total,status:result.status,tracking_code:result.tracking_code,
-      payment_method:method,payment_status:result.payment_status,checkout_url:null};
+      payment_method:method,payment_status:result.payment_status,checkout_url:null,payfast_ready:false};
     if(method==="online"){
       const rpc=async(name,args)=>{
         const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
@@ -138,12 +177,18 @@ Deno.serve(async (req) => {
       const args={p_payment_id:result.payment_id,p_provider:gateway.provider};
       try{
         if(receipt.payment_status==="unpaid"&&result.session_state==="created"){
-          const u=new URL(result.checkout_url);if(u.origin===new URL(gateway.checkout).origin&&u.pathname==="/checkout/pay")receipt.checkout_url=u.href;
+          if(choice==="payfast")receipt.payfast_ready=result.payfast_ready===true;else{const u=new URL(result.checkout_url);if(u.origin===new URL(gateway.checkout).origin&&u.pathname==="/checkout/pay")receipt.checkout_url=u.href;}
         }else if(receipt.payment_status==="unpaid"&&result.session_state==="reserved"&&await rpc("claim_payment_session",args)===true){
           try{
+            if(choice==="payfast"){
+              const session=await createPayfastCheckout(gateway,result.order_id,result.total,origin,body.phone,base);
+              if(await rpc("finish_payfast_session",{...args,p_basket:session.basket,p_payload:session.payload})!==true)throw new Error("Session not recorded");
+              receipt.payfast_ready=true;
+            }else{
             const session=await createProviderCheckout(gateway,result.order_id,result.total,origin);
             if(await rpc("finish_payment_session",{...args,p_tracker:session.tracker,p_url:session.url})!==true)throw new Error("Session not recorded");
             receipt.checkout_url=session.url;
+            }
           }catch{
             // An uncertain provider request must never be automatically repeated.
             try{if(await rpc("review_payment_session",args)===true)receipt.payment_status="review"}catch{}

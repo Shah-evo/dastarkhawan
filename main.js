@@ -176,8 +176,10 @@ const fields=$('#customer-fields'),nameInput=$('#customer-name'),phoneInput=$('#
 let challengeToken='',widgetId=null,challengeLoading=false;
 fields.hidden=!checkoutReady;
 const onlineReady=checkoutReady&&window.DastarkhawanConfig.onlinePaymentsEnabled===true&&result.data.onlinePaymentsEnabled===true;
+const payfastReady=onlineReady&&window.DastarkhawanConfig.payfastEnabled===true&&result.data.payfastEnabled===true;
 paymentMethod.querySelector('[value="online"]').disabled=!onlineReady;
-$('#payment-note').textContent=onlineReady?'Online payments are processed on Safepay’s secure checkout. Never enter card details here.':'Online payment is currently unavailable; cash on delivery or pickup is supported when ordering opens.';
+paymentMethod.querySelector('[value="payfast"]').disabled=!payfastReady;
+$('#payment-note').textContent=onlineReady?'Payments are handled by the selected secure gateway. PayFast offers Easypaisa, JazzCash, bank cards and Raast when activated. Never enter card details here.':'Online payment is currently unavailable; cash on delivery or pickup is supported when ordering opens.';
 function syncFulfillment(){
  const delivery=fulfillment.value==='delivery';
  $('#delivery-address-field').hidden=!delivery;
@@ -204,7 +206,7 @@ form.addEventListener('submit',async e=>{
  if(summary.count>40||items.length>20){checkoutStatus.textContent='Please keep the order to 40 items and 20 different selections.';return}
  const phone=phoneInput.value.trim();
  if(!/^(?:03|[+]923|923)[0-9]{9}$/.test(phone.replace(/[\s-]/g,''))){checkoutStatus.textContent='Enter a valid Pakistani mobile number.';phoneInput.focus();return}
- const api=window.DastarkhawanOrderApi,payload=api.buildPayload(items,mode,summary.total,{customerName:nameInput.value,phone,address:addressInput.value,notes:notesInput.value},challengeToken,undefined,paymentMethod.value==="online"&&onlineReady?"online":"cod");
+ const api=window.DastarkhawanOrderApi,payload=api.buildPayload(items,mode,summary.total,{customerName:nameInput.value,phone,address:addressInput.value,notes:notesInput.value},challengeToken,undefined,(paymentMethod.value==="online"&&onlineReady||paymentMethod.value==="payfast"&&payfastReady)?"online":"cod",paymentMethod.value==="payfast"&&payfastReady?"payfast":null);
  setBusy(true);checkoutStatus.textContent='Submitting your order…';
  try{
   const receipt=await api.submit(window.DastarkhawanConfig,payload);
@@ -215,9 +217,9 @@ form.addEventListener('submit',async e=>{
   const pay=$('#receipt-pay');pay.hidden=true;pay.removeAttribute('href');
   $('#receipt-payment').textContent=receipt.payment_method==='cod'?'The restaurant will review your order. No online payment was collected.':
     receipt.payment_status==='verified'?'Payment verified. The restaurant will review your order.':
-    receipt.checkout_url?'Save your private tracking code before paying. The restaurant will review your order only after payment is verified.':
+    (receipt.checkout_url||receipt.payfast_ready)?'Save your private tracking code before paying. The restaurant will review your order only after payment is verified.':
     'Payment has not been verified. Check tracking for an existing payment link or contact the restaurant. Do not create another order just to retry payment.';
-  if(receipt.payment_method==='online'&&receipt.payment_status==='unpaid'&&receipt.checkout_url){pay.href=receipt.checkout_url;pay.hidden=false;}
+  if(receipt.payment_method==='online'&&receipt.payment_status==='unpaid'&&(receipt.checkout_url||receipt.payfast_ready)){pay.href=receipt.payfast_ready?'payfast-start.html#'+encodeURIComponent(receipt.tracking_code):receipt.checkout_url;pay.textContent=receipt.payfast_ready?'Pay with PayFast':'Pay with Safepay';pay.hidden=false;}
   $('#receipt-code').value=receipt.tracking_code;
    $('#receipt-track').href='track.html#'+encodeURIComponent(receipt.tracking_code);
    $('#receipt-copy-state').textContent='';
