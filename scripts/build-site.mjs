@@ -44,6 +44,12 @@ function publicConfig(){
  return {enabled:true,url,publishableKey,orderOrigin:origin||'',checkoutEnabled,onlinePaymentsEnabled:checkoutEnabled&&online,payfastEnabled:checkoutEnabled&&payfast,turnstileSiteKey:checkoutEnabled?key:'',profile,deployment:checkoutEnabled?'commercial':'closed-preview'};
 }
 const config=publicConfig(); // validate before removing an existing successful release
+// SEO is independent of checkout. Explicitly select the primary HTTPS origin per site.
+// Netlify supplies URL, the primary site URL (not an individual deploy URL).
+const requestedSeoOrigin=env.DASTARKHAWAN_SEO_ORIGIN||'';
+if(requestedSeoOrigin&&!safeOrigin(requestedSeoOrigin))fail('SEO origin must be an exact public HTTPS origin');
+const seoOrigin=env.CONTEXT==='production'&&requestedSeoOrigin===env.URL?requestedSeoOrigin:'';
+const indexable=Boolean(seoOrigin);
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 for(const file of files){
  const path=join(root,file),stat=await lstat(path);
@@ -62,6 +68,27 @@ const indexPath=join(out,'index.html');
 let html=await readFile(indexPath,'utf8');
 html=html.replace('University portfolio project · Illustrative food imagery and 3D models',
  config.checkoutEnabled?'Illustrative menu imagery where supplied photographs are unavailable':'Restaurant website preview · Real checkout is closed · Illustrative food imagery');
+if(indexable){
+ const canonical=seoOrigin+'/';
+ const seoTitle=config.checkoutEnabled?'Dastarkhawan | Restaurant Menu & Ordering':'Dastarkhawan | Interactive Restaurant Website Portfolio';
+ const seoDescription=config.checkoutEnabled?'Explore Dastarkhawan’s pizzas, burgers, shawarmas, rolls, sides, drinks and meal deals.':'Explore Dastarkhawan’s interactive 3D restaurant website portfolio, featuring pizzas, burgers, shawarmas, rolls, sides, drinks and meal deals. Checkout is closed.';
+ html=html.replace('<meta name="robots" content="noindex,nofollow">','<meta name="robots" content="index,follow">')
+   .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+seoDescription+'">')
+   .replace(/<title>[^<]+<\/title>/,'<title>'+seoTitle+'</title>')
+   .replace('</head>',[
+     '<link rel="canonical" href="'+canonical+'">',
+     '<meta property="og:type" content="website">',
+     '<meta property="og:site_name" content="Dastarkhawan">',
+     '<meta property="og:title" content="'+seoTitle+'">',
+     '<meta property="og:description" content="'+seoDescription+'">',
+     '<meta property="og:url" content="'+canonical+'">',
+     '<meta property="og:image" content="'+seoOrigin+'/assets/pizza.webp">',
+     '<meta property="og:image:alt" content="Illustrative Dastarkhawan pizza">',
+     '<meta name="twitter:card" content="summary_large_image">',
+     '</head>'
+   ].join('\n'));
+ await writeFile(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+canonical+'</loc></url></urlset>\n');
+}
 await writeFile(indexPath,html);
 const headers=`/*
   Referrer-Policy: no-referrer
@@ -71,7 +98,7 @@ const headers=`/*
   Strict-Transport-Security: max-age=31536000
   Cache-Control: no-cache, max-age=0, must-revalidate
   Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${config.url}; connect-src 'self' ${config.url} https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://ipguat.apps.net.pk https://ipg1.apps.net.pk
-${config.checkoutEnabled?'':'  X-Robots-Tag: noindex, nofollow\n'}
+${indexable?'':'  X-Robots-Tag: noindex, nofollow\n'}
 /supabase-config.js
   Cache-Control: no-store
 /admin
@@ -90,8 +117,11 @@ ${config.checkoutEnabled?'':'  X-Robots-Tag: noindex, nofollow\n'}
   X-Robots-Tag: noindex, nofollow
 /payment-return.html
   X-Robots-Tag: noindex, nofollow
+/404.html
+  X-Robots-Tag: noindex, nofollow
 `;
 await writeFile(join(out,'_headers'),headers);
-await writeFile(join(out,'robots.txt'),'User-agent: *\nDisallow: /admin\nDisallow: /track\nDisallow: /payfast-start\nDisallow: /payment-return\n');
+// Let compliant crawlers see the noindex headers on protected/login/payment pages.
+await writeFile(join(out,'robots.txt'),'User-agent: *\nAllow: /\n'+(indexable?'Sitemap: '+seoOrigin+'/sitemap.xml\n':''));
 await writeFile(join(out,'404.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Dastarkhawan</title><link rel="stylesheet" href="/track.css"></head><body><main class="tracking-shell"><section class="panel current"><p class="eyebrow">DASTARKHAWAN</p><h1>Page not found</h1><p>This page does not exist or may have moved.</p><a class="payment-return-action" href="/">Back to menu</a><p><a href="/track.html">Track an order</a></p></section></main></body></html>');
-console.log('Static release built: '+config.deployment+'; '+(files.length+4)+' files; checkout '+(config.checkoutEnabled?'enabled':'closed')+'.');
+console.log('Static release built: '+config.deployment+'; '+(files.length+4+(indexable?1:0))+' files; indexing '+(indexable?'enabled':'closed')+'; checkout '+(config.checkoutEnabled?'enabled':'closed')+'.');

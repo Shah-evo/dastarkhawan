@@ -15,7 +15,7 @@ The GitHub Pages site remains a **university portfolio showcase**, not a commerc
 
 In the client's Netlify account, import the existing repository and grant access only to this repository. The checked-in `netlify.toml` provides these settings. A successful deploy receives a free HTTPS `*.netlify.app` subdomain. Make the project public only as authorized. Verify the public home page, `/admin.html`, `/track.html`, `/payment-return.html`, and `/payfast-start.html`; verify anonymous staff data remains denied. All page links are relative so the same release can use a future domain.
 
-The build requires no external packages. Only a fixed list of HTML, CSS, client-side JS, and food images is copied into `dist`. Tests, SQL migrations, Edge Function sources, README, credentials and repository metadata are excluded. Headers apply anti-framing, a constrained CSP, no-referrer, MIME-sniffing protection, limited browser permissions, HTTPS transport and no-index for the closed preview. Existing page-level CSP remains in place, with the chosen project's exact Supabase URL. Production releases still need browser and real provider integration checks. The portfolio source remains unchanged in checkout availability.
+The build requires no external packages. Only a fixed list of HTML, CSS, client-side JS, and food images is copied into `dist`. Tests, SQL migrations, Edge Function sources, README, credentials and repository metadata are excluded. Headers apply anti-framing, a constrained CSP, no-referrer, MIME-sniffing protection, limited browser permissions, HTTPS transport and no-index by default. The authorized Netlify portfolio can opt in to search indexing independently of checkout; sensitive staff, tracking and payment routes retain noindex headers and HTML metadata. Existing page-level CSP remains in place, with the chosen project's exact Supabase URL. Production releases still need browser and real provider integration checks. The portfolio source remains unchanged in checkout availability.
 
 ## Environment variables (public build values only)
 
@@ -23,6 +23,7 @@ The build requires no external packages. Only a fixed list of HTML, CSS, client-
 |---|---|---|
 | DASTARKHAWAN_SUPABASE_URL | Existing portfolio public project | Separate client/staging project's public HTTPS URL |
 | DASTARKHAWAN_SUPABASE_PUBLISHABLE_KEY | Existing portfolio publishable key | Public browser key only, never secret or service-role |
+| DASTARKHAWAN_SEO_ORIGIN | empty | Exact primary HTTPS origin for approved public search indexing; must match Netlify production URL |
 | DASTARKHAWAN_PROFILE | professional | professional or premium |
 | DASTARKHAWAN_ORDER_ORIGIN | empty | Exact primary HTTPS origin, e.g. the approved Netlify subdomain or future custom domain; no slash or path |
 | DASTARKHAWAN_TURNSTILE_SITE_KEY | empty | Public Turnstile widget site key |
@@ -33,6 +34,9 @@ The build requires no external packages. Only a fixed list of HTML, CSS, client-
 Non-production contexts always build closed. Enabling checkout requires a separate explicitly configured Supabase project, exact approved HTTPS origin and Turnstile public site key. The browser will reject other origins, including GitHub Pages and Netlify preview aliases; the server independently restricts the order origin. The initial Netlify preview uses the existing portfolio's public menu, but new-origin guest tracking remains unavailable until the service's exact commercial origin is configured. Staff sign-in still uses Supabase permissions. No checkout/payment settings or project secrets need to be changed for a closed preview.
 
 Do not put the Supabase service role, Turnstile secret, Safepay/PayFast secrets or any customer's/merchant's financial login details in Netlify's public frontend configuration or GitHub. Configure them in the client-owned Supabase Edge Function secrets only. The launch-approved `ORDER_ALLOWED_ORIGIN` must exactly equal the public build's `DASTARKHAWAN_ORDER_ORIGIN`. The PayFast webhook and return URLs must be confirmed with the merchant. See Phase 7 for payment activation conditions.
+
+## Search visibility
+For an explicitly approved public showcase or client storefront, set the site-level production variable `DASTARKHAWAN_SEO_ORIGIN` to the exact primary HTTPS origin (no trailing slash). Only builds in the production context whose Netlify `URL` matches this value can generate indexable metadata and a sitemap. Branch previews and other hosts remain noindex. The sitemap lists only the homepage; staff, tracking and payment routes use noindex, and their actual data remains protected independently. The portfolio description states that checkout is closed. No fictitious opening hours, location, ratings, or business contact details are published. If the domain changes, update the SEO origin and resubmit the sitemap in Google Search Console; verify the new canonical URL. Search indexing is not guaranteed or immediate.
 
 ## Future custom domain (.com or .shop)
 
