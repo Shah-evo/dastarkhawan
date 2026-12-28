@@ -1,0 +1,32 @@
+:root{color-scheme:dark;--bg:#0c0b09;--surface:#161411;--line:#3c342a;--gold:#efb66e;--text:#fff3df;--muted:#c1b6a6;--green:#8ed6a6}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:radial-gradient(ellipse at 90% 0%,#3b2012 0%,transparent 45%),var(--bg);min-height:100vh}
+a{color:inherit;text-decoration:none}button,input{font:inherit}
+.site-header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem clamp(1rem,5vw,5rem);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:.7rem;align-items:center;font-family:Georgia,serif;font-size:1.25rem;font-weight:bold;line-height:1.15}.brand small{display:block;font:600 .6rem/1.75 system-ui,sans-serif;letter-spacing:.12em;color:var(--gold)}
+.mark{display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid var(--gold);border-radius:50%;font-size:1.65rem;color:var(--gold)}
+.back{font-size:.9rem;font-weight:600;color:var(--gold)}
+main{max-width:900px;margin:0 auto;padding:clamp(2rem,6vw,5rem) clamp(1rem,4vw,2rem)}
+.intro h1{margin:0;font:clamp(2.3rem,6vw,4.3rem)/1.05 Georgia,serif;letter-spacing:-.045em}.intro h1 span{color:var(--gold)}
+.intro p{color:var(--muted);margin:1rem 0 2rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:clamp(1.1rem,4vw,2rem);box-shadow:0 12px 50px #0003;margin-bottom:1rem}
+h2{font-size:1.3rem;margin:0 0 1rem;line-height:1.2}label{display:block;font-size:.875rem;font-weight:600;margin-bottom:.45rem}
+.form-row{display:flex;gap:.7rem;align-items:stretch}
+input{min-width:0;width:100%;background:#100f0d;color:var(--text);border:1px solid #78654d;padding:.8rem .85rem;border-radius:.55rem}
+input::placeholder{color:#a99e8e}button{cursor:pointer;font-weight:700;background:var(--gold);color:#1c1008;border:1px solid var(--gold);padding:.75rem 1rem;border-radius:.55rem;white-space:nowrap}
+button:disabled{opacity:.55;cursor:wait}input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #fff1d7;outline-offset:4px}
+.secondary{background:transparent;color:var(--gold);border-color:#8f6942;font-size:.85rem}
+.hint,.message,.description{color:var(--muted);font-size:.9rem;margin:.8rem 0 0}.message:empty{display:none}.message.error{color:#ffad9b}
+.current .status-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap}
+.overline{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:bold;margin:0 0 .4rem}
+#current-status{font-family:Georgia,serif;font-size:clamp(1.9rem,4vw,2.7rem);margin:0;line-height:1.1}
+.description{font-size:1rem;line-height:1.5}
+.timeline{padding:0;margin:1.7rem 0 1.4rem;list-style:none;display:flex;flex-direction:column;gap:0}
+.timeline li{display:grid;grid-template-columns:2rem 1fr;gap:.8rem;min-height:3.15rem;position:relative;color:var(--muted);align-items:start}
+.timeline li:not(:last-child)::after{content:"";position:absolute;left:.95rem;top:2rem;height:calc(100% - 2rem);width:2px;background:var(--line)}.timeline li.done:not(:last-child)::after{background:#5d9c73}
+.step-dot{width:2rem;height:2rem;border:1px solid #78654d;border-radius:50%;display:grid;place-items:center;font-size:.85rem;background:var(--surface);font-weight:700}.step-label{padding-top:.2rem;font-weight:600}
+.timeline li.done .step-dot{color:var(--green);border-color:var(--green)}.timeline li.current .step-dot{background:var(--gold);color:#1c1008;border-color:var(--gold)}.timeline li.current .step-label{color:var(--text)}
+.timeline li.cancelled .step-dot{color:#ffad9b;border-color:#ffad9b}.timeline li.cancelled .step-label{color:#ffad9b}
+.summary{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding-top:1.2rem;margin:0}.summary dt{color:var(--muted);font-size:.8rem}.summary dd{margin:0;font-size:.92rem}
+footer{color:var(--muted);text-align:center;font-size:.8rem;padding:2rem}
+@media(max-width:550px){.site-header{align-items:flex-start}.brand{font-size:1.1rem}.brand small{font-size:.5rem}.back{font-size:.8rem}.mark{width:2rem;height:2rem}.form-row{flex-direction:column}.form-row button{width:100%}.summary{grid-template-columns:1fr}.status-head .secondary{width:100%}}

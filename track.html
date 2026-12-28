@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#080807">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<title>Track your order | Dastarkhawan</title>
+<link rel="stylesheet" href="track.css?v=20261228-tracking">
+<script src="supabase-config.js?v=20261228-production" defer></script>
+<script src="track.js?v=20261228-tracking" defer></script>
+</head>
+<body>
+<header class="site-header">
+ <a class="brand" href="index.html"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>THE CINEMATIC TABLE</small></span></a>
+ <a class="back" href="index.html">← Back to menu</a>
+</header>
+<main>
+ <section class="intro">
+  <h1>Track your order<span>.</span></h1>
+  <p>Follow your meal from confirmation to delivery or collection.</p>
+ </section>
+ <section class="panel" aria-labelledby="track-form-heading">
+  <h2 id="track-form-heading">Find your order</h2>
+  <form id="tracking-form" novalidate>
+   <label for="tracking-code">Private tracking code</label>
+   <div class="form-row">
+    <input id="tracking-code" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="36" required aria-describedby="tracking-hint" placeholder="Paste your tracking code">
+    <button id="track-submit" type="submit" disabled>Track order</button>
+   </div>
+   <p class="hint" id="tracking-hint">Use the tracking code on your order receipt. It is valid for 30 days; share it only with someone you trust.</p>
+  </form>
+  <noscript>Enable JavaScript to track your order.</noscript>
+  <p id="lookup-message" class="message" role="status" aria-live="polite"></p>
+ </section>
+ <section class="panel current" id="tracking-result" hidden aria-labelledby="current-status">
+  <div class="status-head">
+   <div><p class="overline" id="order-type"></p><h2 id="current-status" aria-live="polite"></h2></div>
+   <button class="secondary" id="refresh-status" type="button">Refresh status</button>
+  </div>
+  <p class="description" id="status-description"></p>
+  <ol id="status-steps" class="timeline" aria-label="Order progress"></ol>
+  <dl class="summary">
+   <div><dt>Order placed</dt><dd id="placed-time"></dd></div>
+   <div><dt>Status updated</dt><dd id="updated-time"></dd></div>
+  </dl>
+  <p id="refresh-note" class="hint"></p>
+ </section>
+</main>
+<footer>Dastarkhawan · Customer order tracking</footer>
+</body>
+</html>

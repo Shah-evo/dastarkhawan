@@ -70,13 +70,13 @@ Deno.serve(async (req) => {
     if(!secret||!base)return reply(503,{error:"Order service unavailable."});
     const headers={"apikey":secret,"Content-Type":"application/json"};
     if(!secret.startsWith("sb_secret_"))headers.Authorization="Bearer "+secret;
-    const response=await fetch(base+"/rest/v1/rpc/submit_order",{method:"POST",headers,body:JSON.stringify({
+    const response=await fetch(base+"/rest/v1/rpc/submit_order_with_tracking",{method:"POST",headers,body:JSON.stringify({
       p_request_id:body.requestId,p_fulfillment:body.fulfillment,p_items:body.items,p_expected_total:body.expectedTotal,
       p_customer_name:body.customerName,p_phone:body.phone,p_address:body.address,p_notes:body.notes
     }),signal:AbortSignal.timeout(10000)});
     const result=await response.json();
     if(!response.ok){const code=typeof result?.message==="string"?result.message:"";return Object.hasOwn(messages,code)?reply(code==="ORDER_RATE_LIMIT"?429:code==="ORDERING_CLOSED"?503:409,{error:messages[code],code}):reply(503,{error:"Could not save order. Try again."});}
-    if(typeof result?.order_id!=="string"||!Number.isInteger(result.total)||typeof result.status!=="string")return reply(503,{error:"Could not verify order. Retry safely."});
-    return reply(200,{order_id:result.order_id,total:result.total,status:result.status});
+    if(typeof result?.order_id!=="string"||!Number.isInteger(result.total)||typeof result.status!=="string"||typeof result.tracking_code!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.tracking_code)))return reply(503,{error:"Could not verify order. Retry safely."});
+    return reply(200,{order_id:result.order_id,total:result.total,status:result.status,tracking_code:result.tracking_code});
   }catch{return reply(503,{error:"Could not save order. Try again."});}
 });

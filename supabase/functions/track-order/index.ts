@@ -1,0 +1,54 @@
+// Guest tracking authenticates with a high-entropy, server-generated tracking
+// capability. No names, phones, addresses, item details, or payments are exposed.
+const portfolioOrigin = "https://shah-evo.github.io";
+function allowedOrigin(){
+ try {
+   const raw=Deno.env.get("ORDER_ALLOWED_ORIGIN");
+   if(!raw)return portfolioOrigin;
+   const u=new URL(raw);
+   if(u.protocol==="https:"&&u.origin===raw&&!/(^|\.)github\.io$/i.test(u.hostname)&&!u.username&&!u.password)return raw;
+ }catch{}
+ return null;
+}
+function readKeys(name){try{return JSON.parse(Deno.env.get(name)||"{}")}catch{return {}}}
+const validCode=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const statuses=["pending","confirmed","preparing","ready","out_for_delivery","delivered","cancelled"];
+function response(status,body,origin=null){
+ const headers={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
+ if(origin)Object.assign(headers,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"});
+ return new Response(status===204?null:JSON.stringify(body),{status,headers});
+}
+Deno.serve(async(req)=>{
+ const origin=allowedOrigin();
+ if(!origin)return response(503,{error:"Tracking is temporarily unavailable."});
+ if(req.headers.get("origin")!==origin)return response(403,{error:"Origin not permitted."});
+ const reply=(status,body)=>response(status,body,origin);
+ if(req.method==="OPTIONS")return reply(204,null);
+ if(req.method!=="POST")return reply(405,{error:"Method not allowed."});
+ const keys=Object.values(readKeys("SUPABASE_PUBLISHABLE_KEYS"));
+ const legacy=Deno.env.get("SUPABASE_ANON_KEY");if(legacy)keys.push(legacy);
+ if(!keys.includes(req.headers.get("apikey")))return reply(401,{error:"Invalid API key."});
+ try{
+  if(!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return reply(415,{error:"JSON required."});
+  const reader=req.body?.getReader();if(!reader)return reply(400,{error:"Tracking code required."});
+  const decoder=new TextDecoder();let data="",bytes=0;
+  for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>256){await reader.cancel();return reply(413,{error:"Request too large."});}data+=decoder.decode(value,{stream:true});}
+  data+=decoder.decode();
+  let body;try{body=JSON.parse(data)}catch{return reply(400,{error:"Invalid JSON."})}
+  if(!body||Array.isArray(body)||typeof body!=="object"||Object.keys(body).length!==1||typeof body.trackingCode!=="string"||!validCode.test(body.trackingCode))return reply(400,{error:"Enter the private tracking code from your receipt."});
+  const secret=readKeys("SUPABASE_SECRET_KEYS").default||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),base=Deno.env.get("SUPABASE_URL");
+  if(!secret||!base)return reply(503,{error:"Tracking is temporarily unavailable."});
+  const headers={"apikey":secret,"Content-Type":"application/json"};
+  if(!secret.startsWith("sb_secret_"))headers.Authorization="Bearer "+secret;
+  const result=await fetch(base+"/rest/v1/rpc/track_order",{method:"POST",headers,
+   body:JSON.stringify({p_tracking_code:body.trackingCode.toLowerCase()}),signal:AbortSignal.timeout(8000)});
+  if(!result.ok)return reply(503,{error:"Tracking is temporarily unavailable."});
+  const row=await result.json();
+  if(row===null)return reply(404,{error:"Order not found or tracking code expired. Check your receipt."});
+  if(!statuses.includes(row?.status)||!["pickup","delivery"].includes(row.fulfillment)
+    ||typeof row.created_at!=="string"||!Number.isFinite(Date.parse(row.created_at))
+    ||typeof row.status_updated_at!=="string"||!Number.isFinite(Date.parse(row.status_updated_at)))return reply(503,{error:"Tracking is temporarily unavailable."});
+  // Explicit projection protects against future changes to the SQL response.
+  return reply(200,{status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at});
+ }catch{return reply(503,{error:"Tracking is temporarily unavailable."})}
+});

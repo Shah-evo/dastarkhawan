@@ -13,7 +13,7 @@ function handlerFor(overrides={}){
  let handler;
  vm.runInNewContext(fs.readFileSync(path.join(root,'supabase/functions/submit-order/index.ts'),'utf8'),{Deno:{env:{get:k=>({...env,...overrides})[k]},serve:f=>handler=f},URL,Response,Request,TextDecoder,AbortSignal,fetch:async(url,init)=>{
    if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){const p=JSON.parse(init.body);return Response.json({success:p.response.startsWith('valid'),hostname:'restaurant.example',action:'checkout'})}
-   assert.equal(url,config.url+'/rest/v1/rpc/submit_order');
+   assert.equal(url,config.url+'/rest/v1/rpc/submit_order_with_tracking');
    assert.equal(init.headers.apikey,'sb_secret_mock');
    const p=JSON.parse(init.body); assert.equal(typeof p.p_customer_name,'string');
    ++backendCalls;++inflight;peak=Math.max(peak,inflight);
@@ -22,7 +22,7 @@ function handlerFor(overrides={}){
    if(p.p_expected_total!==180)return Response.json({message:'PRICE_CHANGED'},{status:400});
    if((counts.get(p.p_phone)||0)>=5)return Response.json({message:'ORDER_RATE_LIMIT'},{status:400});
    counts.set(p.p_phone,(counts.get(p.p_phone)||0)+1);
-   const result={order_id:crypto.randomUUID(),total:p.p_expected_total,status:'pending'};orders.set(p.p_request_id,result);return Response.json(result);
+   const result={order_id:crypto.randomUUID(),total:p.p_expected_total,status:'pending',tracking_code:crypto.randomUUID()};orders.set(p.p_request_id,result);return Response.json(result);
  }});
  return handler;
 }
@@ -44,7 +44,7 @@ const req=(body,key='sb_publishable_test',site=origin)=>new Request(config.url+'
  assert.equal((await handler(req({...payload,challengeToken:'invalid'}))).status,400);
  assert.equal(backendCalls,0);
  const one=await handler(req(payload)),first=await one.json();assert.equal(one.status,200);
- const retry=await handler(req({...payload,challengeToken:'valid-retry'}));assert.equal((await retry.json()).order_id,first.order_id);
+ const retry=await handler(req({...payload,challengeToken:'valid-retry'}));const recovered=await retry.json();assert.equal(recovered.order_id,first.order_id);assert.equal(recovered.tracking_code,first.tracking_code);
  assert.equal((await handler(req({...payload,requestId:crypto.randomUUID(),expectedTotal:1}))).status,409);
  const result=await api.submit(config,payload,async(url,init)=>{assert.equal(url,config.url+'/functions/v1/submit-order');return Response.json(first)});assert.equal(result.order_id,first.order_id);
  orders.clear();counts.clear();peak=0;backendCalls=0;
@@ -65,7 +65,7 @@ const req=(body,key='sb_publishable_test',site=origin)=>new Request(config.url+'
  })}
  let results;const start=performance.now();try{results=await Promise.all(Array.from({length:500},(_,i)=>send(i+1)));}finally{agent.destroy();await new Promise(resolve=>server.close(resolve))}
  const elapsed=Math.round(performance.now()-start),success=results.filter(x=>x.status===200);
- assert.equal(success.length,500);assert.equal(new Set(success.map(x=>x.data.order_id)).size,500);assert.equal(orders.size,500);
+ assert.equal(success.length,500);assert.equal(new Set(success.map(x=>x.data.order_id)).size,500);assert.equal(orders.size,500);assert.equal(new Set(success.map(x=>x.data.tracking_code)).size,500);
  console.log(JSON.stringify({scenario:'local 500 concurrent HTTP checkout requests; mocked challenge and database',attempts:500,accepted:success.length,uniqueOrders:orders.size,peakMockDbInFlight:peak,elapsedMs:elapsed,rejected:500-success.length}));
  console.log('PASS: checkout gates, authorization, invalid contacts, bot rejection, idempotency, price errors and 500 concurrent simulated requests');
 })().catch(error=>{console.error(error);process.exitCode=1});

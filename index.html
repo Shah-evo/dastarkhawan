@@ -5,14 +5,14 @@
 <meta name="theme-color" content="#080807"><meta name="description" content="Discover Dastarkhawan's pizzas, burgers, shawarmas, rolls and deals in a cinematic interactive dining experience.">
 <title>Dastarkhawan — The Cinematic Table</title>
 <link rel="stylesheet" href="styles.css?v=20261226-photos"><link rel="stylesheet" href="menu-photos.css?v=20261227-menu">
-<script src="catalogue.js?v=20261228-production" defer></script><script src="supabase-config.js?v=20261228-production" defer></script><script src="menu-api.js?v=20261228-production" defer></script><script src="order-api.js?v=20261228-production" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261228-production" defer></script>
+<script src="catalogue.js?v=20261228-production" defer></script><script src="supabase-config.js?v=20261228-production" defer></script><script src="menu-api.js?v=20261228-production" defer></script><script src="order-api.js?v=20261228-tracking" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261228-tracking" defer></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
 <header class="nav" id="nav">
   <a class="brand" href="#pizza" aria-label="Dastarkhawan home"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>THE CINEMATIC TABLE</small></span></a>
   <button type="button" class="mobile-nav" aria-expanded="false" aria-label="Toggle navigation">☰</button>
-  <nav aria-label="Main navigation"><a href="#pizza">Pizza</a><a href="#burger">Burgers</a><a href="#shawarma">Shawarma</a><a href="#roll">Rolls</a><a href="#menu">Full menu</a></nav>
+  <nav aria-label="Main navigation"><a href="#pizza">Pizza</a><a href="#burger">Burgers</a><a href="#shawarma">Shawarma</a><a href="#roll">Rolls</a><a href="#menu">Full menu</a><a href="track.html">Track order</a></nav>
   <button class="bag" id="open-bag" aria-label="Open cart"><span>Cart</span><span id="bag-count">0</span></button>
 </header>
 <main id="experiences">
@@ -160,6 +160,12 @@
  <div class="modal-body">
   <p class="eyebrow">ORDER RECEIVED</p><h2 id="receipt-title">Thank you!</h2>
   <p id="receipt-summary"></p><p id="receipt-reference"></p><p>The restaurant will review your order before confirming it. No payment was collected online.</p>
+  <label for="receipt-code">Your private tracking code</label>
+  <input id="receipt-code" readonly autocomplete="off" spellcheck="false" aria-describedby="receipt-code-hint">
+  <p id="receipt-code-hint" class="checkout-note">Keep this code private and save it to track your order for 30 days.</p>
+  <button id="receipt-copy" class="button ghost" type="button">Copy tracking code</button>
+  <p id="receipt-copy-state" role="status" class="checkout-note"></p>
+  <a class="button primary" id="receipt-track" href="track.html" rel="noreferrer">Track my order</a>
   <button id="receipt-close" class="button primary" type="button">Continue exploring</button>
  </div>
 </dialog>

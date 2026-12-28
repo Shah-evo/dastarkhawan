@@ -209,7 +209,10 @@ form.addEventListener('submit',async e=>{
   setBusy(false);resetChallenge();if(dialog.open)dialog.close();
   $('#receipt-summary').textContent=summary.count+' item(s) · '+fmt(receipt.total)+' · '+(mode==='pickup'?'Pickup':'Delivery');
   $('#receipt-reference').textContent='Order reference: '+receipt.order_id;
-  $('#receipt-dialog').showModal();
+  $('#receipt-code').value=receipt.tracking_code;
+   $('#receipt-track').href='track.html#'+encodeURIComponent(receipt.tracking_code);
+   $('#receipt-copy-state').textContent='';
+   $('#receipt-dialog').showModal();
  }catch(error){
   checkoutStatus.textContent=error instanceof Error?error.message:'Could not save your order. Retry.';
   setBusy(false);resetChallenge();
@@ -218,6 +221,11 @@ form.addEventListener('submit',async e=>{
 restoreCart();setBusy(false);
 if(!checkoutReady)checkoutStatus.textContent='Online ordering is currently closed. You can browse the menu and customize your cart.';
 
+$('#receipt-copy').addEventListener('click',async()=>{
+ const code=$('#receipt-code'),state=$('#receipt-copy-state');
+ try{await navigator.clipboard.writeText(code.value);state.textContent='Tracking code copied.'}
+ catch{code.focus();code.select();state.textContent='Select and copy your tracking code.'}
+});
 $('#receipt-close').addEventListener('click',()=>$('#receipt-dialog').close());
 window.dastarkhawanCatalogue={pizzaSizes:SIZE,products,deals};
 })();

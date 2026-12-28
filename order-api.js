@@ -18,7 +18,7 @@ async function submit(config,payload,fetcher=fetch){
  const response=await fetcher(config.url+'/functions/v1/submit-order',{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000),cache:'no-store'});
  const json=await response.json();
  if(!response.ok)throw new Error(typeof json?.error==='string'?json.error:'Could not save your order. Try again.');
- if(!(/^[a-f0-9-]{36}$/i.test(json.order_id||''))||!Number.isInteger(json.total)||json.total!==payload.expectedTotal||typeof json.status!=='string')throw new Error('Order confirmation was incomplete. Retry to recover your order.');
+ if(!(/^[a-f0-9-]{36}$/i.test(json.order_id||''))||!Number.isInteger(json.total)||json.total!==payload.expectedTotal||typeof json.status!=='string'||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(json.tracking_code||'')))throw new Error('Order confirmation was incomplete. Retry to recover your order.');
  return json;
 }
 window.DastarkhawanOrderApi={buildPayload,clearPending,canOrder,submit};
