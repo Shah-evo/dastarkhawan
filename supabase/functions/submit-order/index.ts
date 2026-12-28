@@ -1,3 +1,48 @@
+// Safepay v1 hosted checkout protocol, based on the provider's official
+// getsafepay/safepay-node SDK and WHMCS status lookup. API init takes rupees;
+// confirmation strictly requires provider base/quote amounts in minor units.
+const trackerPattern=/^track_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function safepayConfig(){
+ const mode=Deno.env.get("SAFEPAY_MODE"),apiKey=Deno.env.get("SAFEPAY_API_KEY"),webhookSecret=Deno.env.get("SAFEPAY_WEBHOOK_SECRET");
+ if(!["sandbox","production"].includes(mode)||!apiKey||!webhookSecret)return null;
+ return {mode,apiKey,webhookSecret,provider:"safepay_"+mode,
+  base:mode==="sandbox"?"https://sandbox.api.getsafepay.com":"https://api.getsafepay.com",
+  checkout:mode==="sandbox"?"https://sandbox.api.getsafepay.com/checkout/pay":"https://getsafepay.com/checkout/pay"};
+}
+async function providerJson(url,init={}){
+ const res=await fetch(url,{...init,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
+ if(!res.ok)throw new Error("Provider unavailable");
+ const json=await res.json();
+ if(!json?.data||!Array.isArray(json.status?.errors)||json.status.errors.length!==0)throw new Error("Invalid provider response");
+ return json.data;
+}
+async function getTracker(gateway,tracker){
+ if(!trackerPattern.test(tracker))throw new Error("Invalid tracker");
+ const data=await providerJson(gateway.base+"/order/v1/"+encodeURIComponent(tracker),{headers:{Accept:"application/json"}});
+ const row=data.tracker||data;
+ const client=typeof row.client==="string"?row.client:row.client?.api_key;
+ const base=row.purchase_totals?.base_amount,quote=row.purchase_totals?.quote_amount;
+ if(row.token!==tracker||row.environment!==gateway.mode||client!==gateway.apiKey
+  ||base?.currency!=="PKR"||quote?.currency!=="PKR"||!Number.isSafeInteger(base?.amount)
+  ||base.amount<100||base.amount%100!==0||quote.amount!==base.amount||base.amount>110000000)
+  throw new Error("Provider amount, environment or merchant mismatch");
+ return {state:row.state,amount:base.amount/100,currency:"PKR"};
+}
+async function createProviderCheckout(gateway,orderId,amount,returnOrigin){
+ if(!Number.isInteger(amount)||amount<1||amount>1100000)throw new Error("Invalid total");
+ const data=await providerJson(gateway.base+"/order/v1/init",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+  client:gateway.apiKey,amount,currency:"PKR",environment:gateway.mode})});
+ const tracker=data.token;
+ if(typeof tracker!=="string"||!trackerPattern.test(tracker))throw new Error("Invalid provider token");
+ // Do not publish a checkout link unless the provider confirms the exact price.
+ const checked=await getTracker(gateway,tracker);
+ if(checked.amount!==amount||checked.state!=="TRACKER_STARTED")throw new Error("Provider checkout mismatch");
+ const url=new URL(gateway.checkout);
+ const back=returnOrigin+"/payment-return.html";
+ for(const [key,value] of Object.entries({beacon:tracker,cancel_url:back,env:gateway.mode,order_id:orderId,redirect_url:back,source:"custom",webhooks:"true"}))url.searchParams.set(key,value);
+ return {tracker,url:url.href};
+}
+
 // Production checkout. Fail closed until a commercial HTTPS origin and
 // Cloudflare Turnstile are configured; service credentials remain server-side.
 function commercialOrigin() {
@@ -19,7 +64,7 @@ const messages = {
   ORDERING_CLOSED:"Ordering is currently closed.", ORDER_RATE_LIMIT:"Too many orders from this phone. Please wait 15 minutes.", INVALID_CONTACT:"Please check your name, Pakistani mobile number and delivery address.",
   ITEM_UNAVAILABLE:"An item is no longer available. Refresh the menu before ordering.",
   PRICE_CHANGED:"The menu price changed. Refresh to see the latest prices.",
-  ORDER_TOO_LARGE:"Please reduce your cart to at most 40 items."
+  ORDER_TOO_LARGE:"Please reduce your cart to at most 40 items.", ONLINE_PAYMENT_CLOSED:"Online payment is currently unavailable. Choose cash instead."
 };
 Deno.serve(async (req) => {
   const requestOrigin=req.headers.get("origin");
@@ -39,11 +84,16 @@ Deno.serve(async (req) => {
     for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>16000){await reader.cancel();return reply(413,{error:"Order is too large."});}input+=decoder.decode(value,{stream:true});}
     input+=decoder.decode();
     let body;try{body=JSON.parse(input)}catch{return reply(400,{error:"Invalid JSON."})}
-    if(!body||Array.isArray(body)||typeof body!=="object"||Object.keys(body).some(k=>!["requestId","fulfillment","items","expectedTotal","customerName","phone","address","notes","challengeToken"].includes(k))||
+    if(!body||Array.isArray(body)||typeof body!=="object"||Object.keys(body).some(k=>!["requestId","fulfillment","items","expectedTotal","customerName","phone","address","notes","challengeToken","paymentMethod"].includes(k))||
        typeof body.requestId!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))||
        !["delivery","pickup"].includes(body.fulfillment)||!Array.isArray(body.items)||body.items.length<1||body.items.length>20||
        !Number.isInteger(body.expectedTotal)||body.expectedTotal<1||body.expectedTotal>1100000)
       return reply(400,{error:"Invalid order details."});
+    const method=body.paymentMethod??"cod";
+    if(!["cod","online"].includes(method))return reply(400,{error:"Invalid payment method."});
+    const gateway=method==="online"?safepayConfig():null;
+    if(method==="online"&&(!gateway||Deno.env.get("SAFEPAY_CHECKOUT_ENABLED")!=="true"))
+      return reply(503,{error:"Online payments are currently unavailable. Choose cash instead."});
     const allowedItemKeys=["id","size","extraIds","qty"];
     if(body.items.some(i=>!i||typeof i!=="object"||Array.isArray(i)||Object.keys(i).some(k=>!allowedItemKeys.includes(k))||
       typeof i.id!=="string"||!(/^[a-z0-9-]{1,120}$/.test(i.id))||!(i.size===null||["Small","Medium","Large","Family"].includes(i.size))||
@@ -70,13 +120,37 @@ Deno.serve(async (req) => {
     if(!secret||!base)return reply(503,{error:"Order service unavailable."});
     const headers={"apikey":secret,"Content-Type":"application/json"};
     if(!secret.startsWith("sb_secret_"))headers.Authorization="Bearer "+secret;
-    const response=await fetch(base+"/rest/v1/rpc/submit_order_with_tracking",{method:"POST",headers,body:JSON.stringify({
+    const response=await fetch(base+"/rest/v1/rpc/submit_payment_order",{method:"POST",headers,body:JSON.stringify({
       p_request_id:body.requestId,p_fulfillment:body.fulfillment,p_items:body.items,p_expected_total:body.expectedTotal,
-      p_customer_name:body.customerName,p_phone:body.phone,p_address:body.address,p_notes:body.notes
+      p_customer_name:body.customerName,p_phone:body.phone,p_address:body.address,p_notes:body.notes,
+      p_payment_method:method,p_provider:gateway?.provider??null
     }),signal:AbortSignal.timeout(10000)});
     const result=await response.json();
     if(!response.ok){const code=typeof result?.message==="string"?result.message:"";return Object.hasOwn(messages,code)?reply(code==="ORDER_RATE_LIMIT"?429:code==="ORDERING_CLOSED"?503:409,{error:messages[code],code}):reply(503,{error:"Could not save order. Try again."});}
     if(typeof result?.order_id!=="string"||!Number.isInteger(result.total)||typeof result.status!=="string"||typeof result.tracking_code!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.tracking_code)))return reply(503,{error:"Could not verify order. Retry safely."});
-    return reply(200,{order_id:result.order_id,total:result.total,status:result.status,tracking_code:result.tracking_code});
+    const receipt={order_id:result.order_id,total:result.total,status:result.status,tracking_code:result.tracking_code,
+      payment_method:method,payment_status:result.payment_status,checkout_url:null};
+    if(method==="online"){
+      const rpc=async(name,args)=>{
+        const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+        if(!r.ok)throw new Error("Payment service unavailable");return await r.json();
+      };
+      const args={p_payment_id:result.payment_id,p_provider:gateway.provider};
+      try{
+        if(receipt.payment_status==="unpaid"&&result.session_state==="created"){
+          const u=new URL(result.checkout_url);if(u.origin===new URL(gateway.checkout).origin&&u.pathname==="/checkout/pay")receipt.checkout_url=u.href;
+        }else if(receipt.payment_status==="unpaid"&&result.session_state==="reserved"&&await rpc("claim_payment_session",args)===true){
+          try{
+            const session=await createProviderCheckout(gateway,result.order_id,result.total,origin);
+            if(await rpc("finish_payment_session",{...args,p_tracker:session.tracker,p_url:session.url})!==true)throw new Error("Session not recorded");
+            receipt.checkout_url=session.url;
+          }catch{
+            // An uncertain provider request must never be automatically repeated.
+            try{if(await rpc("review_payment_session",args)===true)receipt.payment_status="review"}catch{}
+          }
+        }
+      }catch{/* Order already exists. Return the receipt and let tracking recover. */}
+    }
+    return reply(200,receipt);
   }catch{return reply(503,{error:"Could not save order. Try again."});}
 });

@@ -171,10 +171,13 @@ function renderCart(){
  $('#bag-count').textContent=count;$('#cart-subtotal').textContent=fmt(subtotal);$('#cart-delivery').textContent=fmt(delivery);$('#cart-total').textContent=fmt(total);
  form.hidden=!count;$('#place-order').disabled=!count||checkoutBusy||!checkoutReady||!challengeToken;
 }
-const fulfillment=$('#fulfillment'),checkoutStatus=$('#checkout-status'),placeOrder=$('#place-order');
+const fulfillment=$('#fulfillment'),paymentMethod=$('#payment-method'),checkoutStatus=$('#checkout-status'),placeOrder=$('#place-order');
 const fields=$('#customer-fields'),nameInput=$('#customer-name'),phoneInput=$('#customer-phone'),addressInput=$('#delivery-address'),notesInput=$('#order-notes');
 let challengeToken='',widgetId=null,challengeLoading=false;
 fields.hidden=!checkoutReady;
+const onlineReady=checkoutReady&&window.DastarkhawanConfig.onlinePaymentsEnabled===true&&result.data.onlinePaymentsEnabled===true;
+paymentMethod.querySelector('[value="online"]').disabled=!onlineReady;
+$('#payment-note').textContent=onlineReady?'Online payments are processed on Safepay’s secure checkout. Never enter card details here.':'Online payment is currently unavailable; cash on delivery or pickup is supported when ordering opens.';
 function syncFulfillment(){
  const delivery=fulfillment.value==='delivery';
  $('#delivery-address-field').hidden=!delivery;
@@ -191,7 +194,7 @@ function initChallenge(){
 }
 fulfillment.addEventListener('change',()=>{if(!checkoutBusy&&checkoutReady)checkoutStatus.textContent='';syncFulfillment()});
 function setBusy(busy){
- checkoutBusy=busy;fulfillment.disabled=busy;placeOrder.textContent=busy?'Sending order…':checkoutReady?'Place order':'Ordering closed';
+ checkoutBusy=busy;fulfillment.disabled=busy;paymentMethod.disabled=busy||!checkoutReady;placeOrder.textContent=busy?'Sending order…':checkoutReady?'Place order':'Ordering closed';
  syncFulfillment();for(const btn of $('#cart-list').querySelectorAll('button'))if(busy)btn.disabled=true;
 }
 form.addEventListener('submit',async e=>{
@@ -201,7 +204,7 @@ form.addEventListener('submit',async e=>{
  if(summary.count>40||items.length>20){checkoutStatus.textContent='Please keep the order to 40 items and 20 different selections.';return}
  const phone=phoneInput.value.trim();
  if(!/^(?:03|[+]923|923)[0-9]{9}$/.test(phone.replace(/[\s-]/g,''))){checkoutStatus.textContent='Enter a valid Pakistani mobile number.';phoneInput.focus();return}
- const api=window.DastarkhawanOrderApi,payload=api.buildPayload(items,mode,summary.total,{customerName:nameInput.value,phone,address:addressInput.value,notes:notesInput.value},challengeToken);
+ const api=window.DastarkhawanOrderApi,payload=api.buildPayload(items,mode,summary.total,{customerName:nameInput.value,phone,address:addressInput.value,notes:notesInput.value},challengeToken,undefined,paymentMethod.value==="online"&&onlineReady?"online":"cod");
  setBusy(true);checkoutStatus.textContent='Submitting your order…';
  try{
   const receipt=await api.submit(window.DastarkhawanConfig,payload);
@@ -209,6 +212,12 @@ form.addEventListener('submit',async e=>{
   setBusy(false);resetChallenge();if(dialog.open)dialog.close();
   $('#receipt-summary').textContent=summary.count+' item(s) · '+fmt(receipt.total)+' · '+(mode==='pickup'?'Pickup':'Delivery');
   $('#receipt-reference').textContent='Order reference: '+receipt.order_id;
+  const pay=$('#receipt-pay');pay.hidden=true;pay.removeAttribute('href');
+  $('#receipt-payment').textContent=receipt.payment_method==='cod'?'The restaurant will review your order. No online payment was collected.':
+    receipt.payment_status==='verified'?'Payment verified. The restaurant will review your order.':
+    receipt.checkout_url?'Save your private tracking code before paying. The restaurant will review your order only after payment is verified.':
+    'Payment has not been verified. Check tracking for an existing payment link or contact the restaurant. Do not create another order just to retry payment.';
+  if(receipt.payment_method==='online'&&receipt.payment_status==='unpaid'&&receipt.checkout_url){pay.href=receipt.checkout_url;pay.hidden=false;}
   $('#receipt-code').value=receipt.tracking_code;
    $('#receipt-track').href='track.html#'+encodeURIComponent(receipt.tracking_code);
    $('#receipt-copy-state').textContent='';

@@ -13,7 +13,7 @@ function handlerFor(overrides={}){
  let handler;
  vm.runInNewContext(fs.readFileSync(path.join(root,'supabase/functions/submit-order/index.ts'),'utf8'),{Deno:{env:{get:k=>({...env,...overrides})[k]},serve:f=>handler=f},URL,Response,Request,TextDecoder,AbortSignal,fetch:async(url,init)=>{
    if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){const p=JSON.parse(init.body);return Response.json({success:p.response.startsWith('valid'),hostname:'restaurant.example',action:'checkout'})}
-   assert.equal(url,config.url+'/rest/v1/rpc/submit_order_with_tracking');
+   assert.equal(url,config.url+'/rest/v1/rpc/submit_payment_order');
    assert.equal(init.headers.apikey,'sb_secret_mock');
    const p=JSON.parse(init.body); assert.equal(typeof p.p_customer_name,'string');
    ++backendCalls;++inflight;peak=Math.max(peak,inflight);
@@ -22,7 +22,7 @@ function handlerFor(overrides={}){
    if(p.p_expected_total!==180)return Response.json({message:'PRICE_CHANGED'},{status:400});
    if((counts.get(p.p_phone)||0)>=5)return Response.json({message:'ORDER_RATE_LIMIT'},{status:400});
    counts.set(p.p_phone,(counts.get(p.p_phone)||0)+1);
-   const result={order_id:crypto.randomUUID(),total:p.p_expected_total,status:'pending',tracking_code:crypto.randomUUID()};orders.set(p.p_request_id,result);return Response.json(result);
+   const result={order_id:crypto.randomUUID(),total:p.p_expected_total,status:'pending',tracking_code:crypto.randomUUID(),payment_status:'not_applicable',payment_method:'cod'};orders.set(p.p_request_id,result);return Response.json(result);
  }});
  return handler;
 }

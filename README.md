@@ -1,14 +1,14 @@
 # Dastarkhawan — The Cinematic Table
 A restaurant ordering and management application, built around an interactive storefront, database-backed menu and protected staff workspace.
 
-## Current deployment (Phase 6)
+## Current deployment (Phase 7)
 - Public menu and cart: https://shah-evo.github.io/dastarkhawan/
 - Staff dashboard: https://shah-evo.github.io/dastarkhawan/admin.html
 - Guest order tracking: https://shah-evo.github.io/dastarkhawan/track.html
 - GitHub Pages is a portfolio showcase, not commercial hosting. Real ordering and contact collection are intentionally closed there.
 - PostgreSQL is the only menu and price source of truth. When the database is unavailable, the storefront does not substitute local prices.
 - Owner/manager accounts can manage products, variants, deals, extras, availability and public food photos. Staff can manage order status.
-- Production checkout code is implemented for PKR cash on delivery/pickup, with validated Pakistani mobile numbers, delivery addresses, optional instructions and pending confirmation. Online payment integration is not included yet.
+- Production checkout code is implemented for PKR cash on delivery/pickup, with validated Pakistani mobile numbers, delivery addresses, optional instructions and pending confirmation. Premium adds gated Safepay hosted checkout, pending/verified payment records and server-side verification. Live merchant activation is not included.
 - The former demonstration-order RPC has been removed, test records cleared, and the former Edge Function returns HTTP 410. Earlier migrations remain as historical setup steps; do not rerun them on the existing project.
 - New checkout requests are validated on the server; price/quantity totals are recalculated from the current database menu. Order and line creation is atomic. Request IDs and request fingerprints prevent duplicate orders and detect conflicting retries. Separate per-request/per-phone locks replace the single global lock, and each normalized phone may submit up to five valid new orders per rolling 15 minutes. The rate limit is a starting policy, adjustable for restaurant needs.
 - The security check uses Cloudflare Turnstile and verifies the returned hostname/action and success server-side. Public visitors have no direct permission to create or read orders; service credentials live only in the Edge Function environment. Contact information is not saved in browser storage; staff must protect it.
@@ -41,10 +41,11 @@ Apply in order only to a new dedicated project (existing project already migrate
 5. `202612280002_sales_analytics.sql`
 6. `202612280003_customer_tracking.sql`
 7. `202612280004_communication.sql`
+8. `202612280005_secure_payments.sql`
 
 Deploy `supabase/functions/submit-order/index.ts` as `submit-order` with JWT verification disabled because the function independently validates public API key, approved origin and server-side anti-bot challenge; keep the service-only RPC inaccessible to browser roles. Deploy the 410 stub for old cached clients if the old endpoint previously existed. Set up an active owner profile with the client's own Supabase Auth account.
 
-**Important:** Before real order collection use commercial hosting; the current project is a controlled portfolio showcase. No payment gateway or live restaurant delivery operation has been activated.
+**Important:** Before real order collection use commercial hosting; the current project is a controlled portfolio showcase. No merchant account, live payment gateway or live restaurant delivery operation has been activated.
 
 
 ## Phase 4 — Sales analytics
@@ -63,7 +64,7 @@ Sign in to the administrator dashboard as an active owner or manager, then open 
 ## Phase 5 — Customer order tracking
 The commercial checkout receipt now includes a unique UUIDv4 tracking code, assigned by the database and preserved across idempotent retries. Customers can copy the private code or choose **Track my order**. The **Track order** navigation link opens the same guest page; no customer account is needed.
 
-- Tracking codes are separate from visible order references and checkout request IDs, expire for lookup 30 days after placement, and act as read-only bearer capabilities. Treat them as private; no name, phone, address, items, price or payment details are returned.
+- Tracking codes are separate from visible order references and checkout request IDs, expire for lookup 30 days after placement, and act as read-only bearer capabilities. Treat them as private; no name, phone, address, items or card details are returned. Phase 7 adds payment method/status and, only on the commercial origin with a private tracking code, an existing unpaid hosted checkout link.
 - The customer page displays staff-managed order statuses for pickup and delivery, refreshes every 15 seconds while visible, pauses when hidden, and stops periodic refresh after delivery, pickup or cancellation. It does not promise delivery times or GPS location.
 - The tracking link fragment is removed on page load and is not sent to the web server. The code is not persisted in local/session storage. Tracking requests use POST and no-store caching.
 - Deploy `supabase/functions/track-order/index.ts` with JWT verification disabled (it authenticates the private tracking code, validates the origin and publishable key, bounds request size, and calls a service-only security-invoker RPC). Redeploy `submit-order` after the tracking migration; it calls the new service-only wrapper around the validated checkout function.
@@ -81,3 +82,19 @@ The commercial checkout receipt now includes a unique UUIDv4 tracking code, assi
 - The storefront footer and order tracking page read the public contact table dynamically. Phone and email links open a user-selected application and WhatsApp opens a chat with the configured business number; nothing is sent automatically. Links carry no private tracking code or order/customer information. Previous hardcoded contact details were removed rather than assuming that they were authorized public business contacts.
 - No real contact details, demonstration orders or messaging-provider credentials are seeded. Configure verified client business details before launch. If paid SMS, automated WhatsApp Business or email updates are requested later, use a client-owned approved provider, explicit customer consent, verified sender details and server-side credentials. Do not represent the current local browser notifications or contact links as automated messaging.
 - `node tests/communication.test.cjs` verifies secure contact link construction, notification permission and deduplication, baseline/acknowledgment, session cleanup, customer status updates, and hidden/terminal page behavior with isolated mocks. `supabase/verify_communication.sql` checks 108 temporary orders, public contact validation, and owner/manager/staff/inactive/unassigned/anonymous permissions in a rollback-only staging transaction.
+
+## Phase 7 — Premium online payments (Safepay)
+- Professional: cash on delivery/pickup only; keep browser and database online flags false.
+- Premium: hosted checkout on Safepay; the restaurant site never collects card data. The service creates the order/payment atomically using server-validated PKR prices; one order has one payment reservation. Payment sessions are claimed once, linked to a unique tracker and persisted before a customer sees a link. An ambiguous failure is held for reconciliation rather than creating another charge. Save the private tracking code before following a payment link.
+- The customer returns to a neutral status page, not a success page. Only the signed Safepay event plus independent HTTPS tracker lookup can release an unpaid order. The lookup restricts merchant and environment and compares PKR base and quote amount against the immutable reserved amount. Replayed events are idempotent. An unknown response format fails closed.
+- Staff see cash / awaiting verification / verified in Orders; unpaid orders cannot be confirmed, prepared or cancelled through staff status transitions. Incoming alerts count cash orders and online orders after verification. Owners/managers have a read-only Payments tab with live-only verified totals and recent records (sandbox labeled separately). No manual mark-paid control. Gateway fees, settlement, chargebacks and refunds are not implemented; the merchant must reconcile these directly in Safepay. Cancellation of a verified order does not refund it.
+- Migration `supabase/migrations/202612280005_secure_payments.sql` creates the database gates and service-only RPCs. Deploy the updated `submit-order` and `track-order` functions plus `payment-webhook` with JWT verification disabled: the first validates Turnstile, the second uses private tracking capability, and webhook verifies HMAC and the provider tracker.
+- Protocol references: [Official Safepay Node SDK](https://github.com/getsafepay/safepay-node) (v1 init, hosted checkout and SHA-512 data signature), [provider status lookup example](https://github.com/getsafepay/safepay-whmcs-plugin/blob/master/modules/gateways/callback/safepay.php), [Safepay API reference](https://apidocs.getsafepay.com/). The v1 protocol and strict response schema must be validated with the actual merchant account before activation. No real provider calls were made during development.
+### Activation checklist (client-owned merchant account)
+1. Get Safepay approval and its sandbox credentials; use a disposable staging Supabase project and a separate commercial HTTPS test origin. Ask Safepay to confirm that their v1 hosted checkout remains supported for the merchant and confirm exact init units, tracker response fields and webhook data signature. Never reuse test merchants or DB records in production.
+2. Set Edge Function secrets `SAFEPAY_MODE=sandbox`, `SAFEPAY_API_KEY`, `SAFEPAY_WEBHOOK_SECRET`, `SAFEPAY_CHECKOUT_ENABLED=true` (staging only). Register `https://<project-ref>.supabase.co/functions/v1/payment-webhook` in that environment's merchant dashboard, with the matching webhook signing secret. Set commercial origin and Turnstile as described above. Keep keys out of GitHub, browser, logs and chat.
+3. Set `onlinePaymentsEnabled: true` in the staging frontend config and set the staging DB `restaurant_settings.online_payments_enabled=true` only when ordering is approved. Test success, wrong amounts, sandbox isolation, rejection, cancelled checkout, replay, lost connectivity, failed payment, retries, receipt tracking and reconciling the provider dashboard. If tracker schema or signature differs, update integration and retest before live use.
+4. For production, use a separate client-controlled live merchant, production-only credentials and `SAFEPAY_MODE=production`, production webhook secret, live hosting/Turnstile, and activate both flags after successful sandbox and merchant acceptance tests. Add provider traffic controls, monitoring, refund and reconciliation operations. Disable `SAFEPAY_CHECKOUT_ENABLED` and restaurant online flag immediately to pause new online payment sessions; leave webhook verification secrets in place for earlier sessions.
+5. Do not enable on GitHub Pages. The current portfolio has both ordering and online payment disabled; no subscriptions or payment transactions are initiated.
+### Test commands
+`node tests/payments.test.cjs`, `node tests/order-api.test.cjs`, `node tests/tracking.test.cjs`, `node tests/communication.test.cjs`. These are isolated mocks, not true bank/network certification. `supabase/verify_secure_payments.sql` is a rollback-only database workflow test. No fixtures should persist.

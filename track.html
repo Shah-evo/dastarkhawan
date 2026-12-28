@@ -8,12 +8,12 @@
 <meta name="theme-color" content="#080807">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Track your order | Dastarkhawan</title>
-<link rel="stylesheet" href="track.css?v=20261228-communication">
+<link rel="stylesheet" href="track.css?v=20261228-payments">
 <link rel="stylesheet" href="contact.css?v=20261228-communication">
-<script src="supabase-config.js?v=20261228-production" defer></script>
+<script src="supabase-config.js?v=20261228-payments" defer></script>
 <script src="notifications.js?v=20261228-communication" defer></script>
 <script src="contact.js?v=20261228-communication" defer></script>
-<script src="track.js?v=20261228-communication" defer></script>
+<script src="track.js?v=20261228-payments" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -43,7 +43,7 @@
    <div><p class="overline" id="order-type"></p><h2 id="current-status" aria-live="polite"></h2></div>
    <button class="secondary" id="refresh-status" type="button">Refresh status</button>
   </div>
-  <p class="description" id="status-description"></p>
+  <p class="description" id="status-description"></p><p class="muted" id="tracking-payment"></p><a class="button primary" id="tracking-pay" target="_blank" rel="noopener noreferrer" hidden>Continue secure payment</a>
   <p id="customer-status-alert" class="customer-alert" role="status" aria-live="polite" hidden></p>
   <ol id="status-steps" class="timeline" aria-label="Order progress"></ol>
   <dl class="summary">

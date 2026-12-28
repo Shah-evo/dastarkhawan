@@ -4,6 +4,7 @@ window.DastarkhawanConfig = Object.freeze({
   url: "https://ncdvnfffsywqcuigyqhy.supabase.co",
   publishableKey: "sb_publishable_D1uloJamK23qEr42I2zfQA__ipBEAO4",
   checkoutEnabled: false,
+  onlinePaymentsEnabled: false, // Premium only; requires approved gateway and backend configuration
   turnstileSiteKey: ""
 });
 

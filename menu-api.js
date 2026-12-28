@@ -52,10 +52,10 @@ function adapt(payload,demo){
   const item={id:d.id,category:'deals',name:d.name,price:d.price,regular,photoPath:safePhotoPath(d.photo_path)?d.photo_path:undefined,desc:descriptions.join(' + '),items};
   deals.push(item);lookup[item.id]=item;
  }
- return {SIZE:demo.SIZE,labels,products,deals,all:[...products,...deals],byId:lookup,extras,deliveryFee:payload.delivery_fee,acceptingOrders:payload.accepting_orders===true};
+ return {SIZE:demo.SIZE,labels,products,deals,all:[...products,...deals],byId:lookup,extras,deliveryFee:payload.delivery_fee,acceptingOrders:payload.accepting_orders===true,onlinePaymentsEnabled:payload.online_payments_enabled===true};
 }
 async function load(demo,config,fetcher=fetch){
- const fallback={SIZE:demo.SIZE,labels:demo.labels,products:[],deals:[],all:[],byId:Object.create(null),extras:Object.fromEntries(Object.keys(demo.labels).map(k=>[k,[]])),deliveryFee:0,acceptingOrders:false};
+ const fallback={SIZE:demo.SIZE,labels:demo.labels,products:[],deals:[],all:[],byId:Object.create(null),extras:Object.fromEntries(Object.keys(demo.labels).map(k=>[k,[]])),deliveryFee:0,acceptingOrders:false,onlinePaymentsEnabled:false};
  if(!config?.enabled)return {data:fallback,mode:'unavailable'};
  let timer;
  try{

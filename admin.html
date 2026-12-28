@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dastarkhawan | Restaurant dashboard</title>
-<link rel="stylesheet" href="admin.css?v=20261228-communication">
-<script src="supabase-config.js?v=20261228-production" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin-analytics.js?v=20261228-analytics" defer></script><script src="notifications.js?v=20261228-communication" defer></script><script src="contact.js?v=20261228-communication" defer></script><script src="admin-communication.js?v=20261228-communication" defer></script><script src="admin.js?v=20261228-communication" defer></script>
+<link rel="stylesheet" href="admin.css?v=20261228-payments">
+<script src="supabase-config.js?v=20261228-payments" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin-analytics.js?v=20261228-analytics" defer></script><script src="notifications.js?v=20261228-communication" defer></script><script src="contact.js?v=20261228-communication" defer></script><script src="admin-communication.js?v=20261228-communication" defer></script><script src="admin.js?v=20261228-payments" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>RESTAURANT MANAGEMENT</small></span></a><div class="top-actions"><a href="index.html#menu">View storefront</a><button id="logout" class="ghost" hidden>Sign out</button></div></header>
@@ -17,10 +17,10 @@
 </section>
 <section id="dashboard" hidden>
  <div class="dashboard-head"><div><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1 id="workspace-heading">Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><button id="refresh" class="ghost">Refresh</button></div></div>
- <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button><button id="analytics-tab" type="button" aria-pressed="false" hidden>Sales analytics</button><button id="communication-tab" type="button" aria-pressed="false" hidden>Communication</button></nav>
+ <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button><button id="analytics-tab" type="button" aria-pressed="false" hidden>Sales analytics</button><button id="communication-tab" type="button" aria-pressed="false" hidden>Communication</button><button id="payments-tab" type="button" aria-pressed="false" hidden>Payments</button></nav>
  <section id="staff-alerts" class="panel staff-alerts" hidden aria-labelledby="alerts-heading">
   <div class="staff-alert-main">
-   <div><h2 id="alerts-heading">Incoming orders</h2><p class="muted">All restaurant orders · refreshes every 15 seconds while the dashboard is active</p></div>
+   <div><h2 id="alerts-heading">Incoming orders</h2><p class="muted">Cash orders and verified online orders · refreshes every 15 seconds while the dashboard is active</p></div>
    <div class="alert-counts"><div><strong id="alert-pending">—</strong><span>Awaiting confirmation</span></div><div><strong id="alert-unread">0</strong><span>New since sign-in, unacknowledged</span></div></div>
   </div>
   <p id="alert-state" class="message" role="status" aria-live="polite"></p>
@@ -37,7 +37,7 @@
  </div>
  <div class="panel orders-panel"><div class="orders-head"><div><h2>Recent orders</h2><p class="muted">Latest 100 · refreshes every 15 seconds while open</p></div><div class="filters"><label class="sr-only" for="search">Search orders</label><input type="search" id="search" placeholder="Search order ID, customer or food"><label class="sr-only" for="filter">Filter status</label><select id="filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Completed</option><option value="cancelled">Cancelled</option></select></div></div>
  <p id="dashboard-status" class="message" role="status" aria-live="polite"></p>
- <div class="table-scroll"><table><thead><tr><th scope="col">Order / placed</th><th scope="col">Customer</th><th scope="col">Food selection</th><th scope="col">Type</th><th scope="col">Order total</th><th scope="col">Status</th><th scope="col">Update status</th></tr></thead><tbody id="orders"></tbody></table></div>
+ <div class="table-scroll"><table><thead><tr><th scope="col">Order / placed</th><th scope="col">Customer</th><th scope="col">Food selection</th><th scope="col">Type</th><th scope="col">Order total / payment</th><th scope="col">Status</th><th scope="col">Update status</th></tr></thead><tbody id="orders"></tbody></table></div>
  <p id="empty" class="empty" hidden>No orders match the selected filter.</p></div>
  <p class="footnote">Orders appear after customers submit checkout. Confirm orders before preparing them. Protect customer contact details.</p>
  </section>
@@ -92,7 +92,7 @@
     <article class="panel analytics-best-panel"><div class="analytics-card-head"><div><h3>Best-selling menu items</h3><p class="muted">Top 10 by quantity in completed orders</p></div></div><div class="table-scroll"><table class="analytics-table"><thead><tr><th scope="col">Menu item</th><th scope="col">Qty sold</th><th scope="col">Item value</th></tr></thead><tbody id="analytics-best"></tbody></table></div><p class="muted analytics-note">Item value includes selected extras, before order discounts and delivery. Deals count as a bundle.</p></article>
     <article class="panel analytics-sales-panel"><div class="analytics-card-head"><div><h3>Sales breakdown</h3><p class="muted">Completed orders only</p></div></div><dl class="analytics-value-list"><div><dt>Food &amp; extras</dt><dd id="analytics-merchandise">Rs. 0</dd></div><div><dt>Delivery fees</dt><dd id="analytics-delivery-fees">Rs. 0</dd></div><div><dt>Discounts</dt><dd id="analytics-discounts">Rs. 0</dd></div><div class="analytics-net"><dt>Completed order value</dt><dd id="analytics-net">Rs. 0</dd></div></dl><h3 class="analytics-method-heading">Delivery vs. pickup</h3><div id="analytics-methods" class="analytics-breakdown"></div></article>
    </div>
-   <p class="footnote">The reporting period uses order placement dates in Asia/Karachi and each order’s current status. Completed order value is not verified cash received or profit; payment reconciliation is not included.</p>
+   <p class="footnote">The reporting period uses order placement dates in Asia/Karachi and each order’s current status. Completed order value is not verified cash received or profit; see Payments for verified online payment records.</p>
   </div>
  </section>
  <section id="communication-view" hidden aria-labelledby="contact-admin-title">
@@ -107,6 +107,18 @@
    <button id="contact-save" type="submit" class="gold" disabled>Publish contact details</button>
    <p id="contact-admin-status" class="message" role="status" aria-live="polite"></p>
   </form>
+ </section>
+ <section id="payments-view" hidden aria-labelledby="payment-heading">
+  <div class="communication-head"><div><h2 id="payment-heading">Online payments</h2><p class="muted" id="payment-availability">Loading payment configuration…</p></div><button id="payments-refresh" type="button" class="ghost">Refresh</button></div>
+  <div class="metrics">
+   <article class="panel metric"><p>Verified online value (live)</p><strong id="payment-verified-value">—</strong></article>
+   <article class="panel metric"><p>Verified live payments</p><strong id="payment-verified-count">—</strong></article>
+   <article class="panel metric"><p>Awaiting verification / review</p><strong id="payment-awaiting-count">—</strong></article>
+  </div>
+  <div class="panel orders-panel"><h3>Payment records</h3><p class="muted">Latest 100 · includes separately labeled sandbox records.</p>
+  <div class="table-scroll"><table><thead><tr><th scope="col">Order</th><th scope="col">Gateway / environment</th><th scope="col">Amount</th><th scope="col">Payment status</th><th scope="col">Gateway reference</th><th scope="col">Created / verified</th></tr></thead><tbody id="payment-records"></tbody></table></div>
+  <p id="payment-empty" class="empty" hidden>No online payments recorded.</p><p id="payment-status" class="message" role="status"></p>
+  <p class="footnote">Verified online value is not net settlement or profit. For uncertain, cancelled or refunded transactions, reconcile in the merchant gateway dashboard. No card details or merchant secrets are available here.</p></div>
  </section>
 </section>
 <dialog id="menu-editor" aria-labelledby="menu-editor-title" class="editor-dialog">

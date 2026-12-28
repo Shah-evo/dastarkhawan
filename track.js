@@ -19,7 +19,10 @@ async function lookup(config,code,fetcher=fetch){
  const row=await response.json();
  if(!response.ok)throw Object.assign(new Error(response.status===404?'Order not found or tracking code expired. Check your receipt.':'Tracking is temporarily unavailable. Please try again.'),{status:response.status});
  if(!['pickup','delivery'].includes(row?.fulfillment)||!([...stages,'cancelled'].includes(row.status))||!Number.isFinite(Date.parse(row.created_at))||!Number.isFinite(Date.parse(row.status_updated_at)))throw new Error('Tracking is temporarily unavailable. Please try again.');
- return {status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at};
+ if(!['cod','online'].includes(row.payment_method)||!['not_applicable','unpaid','verified','review'].includes(row.payment_status))throw new Error('Tracking is temporarily unavailable. Please try again.');
+ let checkout_url=null;
+ try{const u=new URL(row.checkout_url);if(u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['getsafepay.com','sandbox.api.getsafepay.com'].includes(u.hostname)&&u.pathname==='/checkout/pay')checkout_url=u.href}catch{}
+ return {status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at,payment_method:row.payment_method,payment_status:row.payment_status,checkout_url};
 }
 const api={normalizeCode,steps,label,detail,terminal,lookup,dateText};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
@@ -44,6 +47,10 @@ function render(row){
  $('order-type').textContent=row.fulfillment==='pickup'?'Pickup order':'Delivery order';
  $('current-status').textContent=label(row.status,row.fulfillment);
  $('status-description').textContent=detail(row.status,row.fulfillment);
+ const unpaid=row.payment_method==='online'&&row.payment_status!=='verified';
+ if(unpaid&&row.status==='pending'){$('current-status').textContent='Awaiting payment';$('status-description').textContent=row.payment_status==='review'?'Payment session needs reconciliation. Contact the restaurant before attempting another payment.':'Payment is not verified. The restaurant will not prepare this order until verified.'}
+ $('tracking-payment').textContent=row.payment_method==='cod'?'Payment: cash on delivery / pickup':row.payment_status==='verified'?'Online payment: verified':'Online payment: not verified';
+ const pay=$('tracking-pay');pay.hidden=!(unpaid&&row.checkout_url);if(!pay.hidden)pay.href=row.checkout_url;else pay.removeAttribute?.('href');
  $('placed-time').textContent=dateText(row.created_at);$('updated-time').textContent=dateText(row.status_updated_at);
  const list=$('status-steps');list.replaceChildren();
  const sequence=row.status==='cancelled'?['cancelled']:steps(row.fulfillment);
@@ -67,11 +74,11 @@ async function update(){
  try{
   const row=await lookup(window.DastarkhawanConfig,code);
   if(epoch!==generation)return;
-  const changed=Boolean(latest&&latest.status!==row.status);
+  const changed=Boolean(latest&&(latest.status!==row.status||latest.payment_status!==row.payment_status));
   latest=row;render(row);notify('');
   if(changed){
    const statusAlert=$('customer-status-alert');
-   statusAlert.textContent='Order update: '+label(row.status,row.fulfillment)+'.';
+   statusAlert.textContent=row.payment_method==='online'&&row.payment_status==='verified'&&row.status==='pending'?'Payment verified. Order awaiting restaurant confirmation.':'Order update: '+label(row.status,row.fulfillment)+'.';
    statusAlert.hidden=false;
    if(notifier?.active()&&!notifier.send('Dastarkhawan · Order status updated','Your order has a new status. Open the tracking page for details.','dastarkhawan-customer-update')){
     syncNotification();$('customer-notify-state').textContent='Browser updates unavailable. Follow the in-page status instead.';

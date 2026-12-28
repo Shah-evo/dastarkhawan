@@ -73,7 +73,7 @@ function mockDom(){
  // Actual guest tracking script with notification API mocked and no live orders.
  const g=mockDom(),cn=mockNotification();let code='00000000-0000-4000-8000-000000000000',status='pending';
  const cw={...cn.window,DastarkhawanNotifications:{createNotifier},DastarkhawanConfig:{enabled:true,url:'https://testing.supabase.co',publishableKey:'sb_publishable_test'},addEventListener:(k,f)=>g.winEvents[k]=f};
- vm.runInNewContext(fs.readFileSync(path.join(root,'track.js'),'utf8'),{window:cw,document:g.document,location:{hash:'',pathname:'/track.html',search:''},history:{replaceState(){}},setTimeout:g.setTimeout,clearTimeout:g.clearTimeout,fetch:async()=>Response.json({status,fulfillment:'pickup',created_at:stamp,status_updated_at:stamp}),AbortSignal,Intl,Date});
+ vm.runInNewContext(fs.readFileSync(path.join(root,'track.js'),'utf8'),{window:cw,document:g.document,location:{hash:'',pathname:'/track.html',search:''},history:{replaceState(){}},setTimeout:g.setTimeout,clearTimeout:g.clearTimeout,fetch:async()=>Response.json({status,payment_method:'cod',payment_status:'not_applicable',fulfillment:'pickup',created_at:stamp,status_updated_at:stamp}),AbortSignal,Intl,Date});
  g.el('tracking-code').value=code;g.el('tracking-form').events.submit({preventDefault(){}});await flush();assert.equal(g.el('customer-status-alert').hidden,true);assert.equal(cn.sent.length,0);
  await g.el('customer-notify-toggle').events.click();assert.equal(cn.N.requests,1);
  g.document.hidden=true;g.docEvents.visibilitychange();assert.equal(g.timers.size,1);

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..'),api=require('../track.js');
 const code=crypto.randomUUID(),other=crypto.randomUUID(),origin='https://restaurant.example',config={enabled:true,url:'https://testing.supabase.co',publishableKey:'sb_publishable_test'};
 const timestamp='2026-12-28T14:00:00.000Z';
-const backendRow={status:'preparing',fulfillment:'delivery',created_at:timestamp,status_updated_at:timestamp,customer_name:'DO NOT RETURN',phone:'DO NOT RETURN',tracking_code:'DO NOT RETURN'};
+const backendRow={status:'preparing',payment_method:'cod',payment_status:'not_applicable',fulfillment:'delivery',created_at:timestamp,status_updated_at:timestamp,customer_name:'DO NOT RETURN',phone:'DO NOT RETURN',tracking_code:'DO NOT RETURN'};
 let dbCalls=0;
 function edge(overrides={}){
  let handler;
@@ -33,7 +33,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
  assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
  const valid=await handler(req({trackingCode:code}));
  assert.equal(valid.status,200);assert.equal(valid.headers.get('cache-control'),'no-store');
- const projected=await valid.json();assert.deepEqual(Object.keys(projected).sort(),['created_at','fulfillment','status','status_updated_at']);
+ const projected=await valid.json();assert.deepEqual(Object.keys(projected).sort(),['checkout_url','created_at','fulfillment','payment_method','payment_status','status','status_updated_at']);
  assert.equal(projected.status,'preparing');assert.equal((await handler(req({trackingCode:other}))).status,404);
  assert.equal((await edge({ORDER_ALLOWED_ORIGIN:undefined})(req({trackingCode:other},'https://shah-evo.github.io'))).status,404);
  assert.equal((await edge({ORDER_ALLOWED_ORIGIN:'https://shah-evo.github.io'})(req({trackingCode:code},'https://shah-evo.github.io'))).status,503);

@@ -1,5 +1,5 @@
 // Guest tracking authenticates with a high-entropy, server-generated tracking
-// capability. No names, phones, addresses, item details, or payments are exposed.
+// capability. No names, phones, addresses, item details, or card/payment-provider secrets are exposed.
 const portfolioOrigin = "https://shah-evo.github.io";
 function allowedOrigin(){
  try {
@@ -48,7 +48,12 @@ Deno.serve(async(req)=>{
   if(!statuses.includes(row?.status)||!["pickup","delivery"].includes(row.fulfillment)
     ||typeof row.created_at!=="string"||!Number.isFinite(Date.parse(row.created_at))
     ||typeof row.status_updated_at!=="string"||!Number.isFinite(Date.parse(row.status_updated_at)))return reply(503,{error:"Tracking is temporarily unavailable."});
+  if(!["cod","online"].includes(row.payment_method)||!["not_applicable","unpaid","verified","review"].includes(row.payment_status))return reply(503,{error:"Tracking is temporarily unavailable."});
+  let checkout_url=null;
+  if(origin!==portfolioOrigin&&row.payment_method==="online"&&row.payment_status==="unpaid"&&row.checkout_url){
+    try{const u=new URL(row.checkout_url);if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&["getsafepay.com","sandbox.api.getsafepay.com"].includes(u.hostname)&&u.pathname==="/checkout/pay")checkout_url=u.href}catch{}
+  }
   // Explicit projection protects against future changes to the SQL response.
-  return reply(200,{status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at});
+  return reply(200,{status:row.status,fulfillment:row.fulfillment,created_at:row.created_at,status_updated_at:row.status_updated_at,payment_method:row.payment_method,payment_status:row.payment_status,checkout_url});
  }catch{return reply(503,{error:"Tracking is temporarily unavailable."})}
 });
