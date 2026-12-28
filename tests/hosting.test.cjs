@@ -13,12 +13,13 @@ for(const name of ['index.html','admin.html','track.html','payfast-start.html','
  }
 }
 let headers=fs.readFileSync(path.join(dist,'_headers'),'utf8');assert.match(headers,/frame-ancestors 'none'/);assert.match(headers,/script-src 'self' https:\/\/challenges.cloudflare.com/);assert.doesNotMatch(headers,/script-src[^;]*unsafe-inline/);assert.match(headers,/X-Robots-Tag: noindex, nofollow/);assert.match(headers,/\/supabase-config.js\n  Cache-Control: no-store/);
-const seo={DASTARKHAWAN_SEO_ORIGIN:'https://dastarkhawan-djnv.netlify.app',URL:'https://dastarkhawan-djnv.netlify.app'};
+const seo={DASTARKHAWAN_GOOGLE_VERIFY:'test_public_site_verification_only',DASTARKHAWAN_SEO_ORIGIN:'https://dastarkhawan-djnv.netlify.app',URL:'https://dastarkhawan-djnv.netlify.app'};
 const read=name=>fs.readFileSync(path.join(dist,name),'utf8');
 for(const vars of [{...seo,CONTEXT:'deploy-preview'},{...seo,CONTEXT:'branch-deploy'},{...seo,CONTEXT:'production',URL:'https://different.netlify.app'},{}]){
  const closed=build(vars);
  assert.equal(closed.checkoutEnabled,false);
  assert.match(read('index.html'),/name="robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(read('index.html'),/google-site-verification/);
  assert.match(read('_headers').split('/supabase-config.js')[0],/X-Robots-Tag: noindex, nofollow/);
  assert.equal(fs.existsSync(path.join(dist,'sitemap.xml')),false);
 }
@@ -27,6 +28,7 @@ assert.equal(portfolio.checkoutEnabled,false);assert.equal(portfolio.onlinePayme
 assert.match(read('index.html'),/name="robots" content="index,follow"/);
 assert.match(read('index.html'),/rel="canonical" href="https:\/\/dastarkhawan-djnv\.netlify\.app\/"/);
 assert.match(read('index.html'),/Restaurant Website Portfolio/);
+assert.match(read('index.html'),/name="google-site-verification" content="test_public_site_verification_only"/);
 assert.match(read('index.html'),/Checkout is closed/);
 assert.doesNotMatch(read('_headers').split('/supabase-config.js')[0],/X-Robots-Tag/);
 for(const route of ['admin','admin.html','track','track.html','payfast-start','payfast-start.html','payment-return','payment-return.html','404.html']){
@@ -46,6 +48,7 @@ c=build({...fake,CONTEXT:'production',DASTARKHAWAN_PROFILE:'premium',DASTARKHAWA
 for(const vars of [
  {DASTARKHAWAN_CHECKOUT_ENABLED:'true',CONTEXT:'production'},
  {DASTARKHAWAN_SEO_ORIGIN:'https://evil.example/path',CONTEXT:'production'},
+ {DASTARKHAWAN_GOOGLE_VERIFY:'invalid" value',CONTEXT:'production'},
  {...fake,DASTARKHAWAN_ORDER_ORIGIN:'https://shah-evo.github.io',CONTEXT:'production'},
  {...fake,DASTARKHAWAN_ORDER_ORIGIN:'https://restaurant.example/',CONTEXT:'production'},
  {...fake,DASTARKHAWAN_ORDER_ORIGIN:'https://restaurant.example:8443',CONTEXT:'production'},

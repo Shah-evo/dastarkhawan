@@ -50,6 +50,9 @@ const requestedSeoOrigin=env.DASTARKHAWAN_SEO_ORIGIN||'';
 if(requestedSeoOrigin&&!safeOrigin(requestedSeoOrigin))fail('SEO origin must be an exact public HTTPS origin');
 const seoOrigin=env.CONTEXT==='production'&&requestedSeoOrigin===env.URL?requestedSeoOrigin:'';
 const indexable=Boolean(seoOrigin);
+// Ownership verification tags are public in HTML, but must belong to this site only.
+const googleVerify=env.DASTARKHAWAN_GOOGLE_VERIFY||'';
+if(googleVerify&&!/^[A-Za-z0-9_-]{20,150}$/.test(googleVerify))fail('Invalid Google site verification token');
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 for(const file of files){
  const path=join(root,file),stat=await lstat(path);
@@ -85,6 +88,7 @@ if(indexable){
      '<meta property="og:image" content="'+seoOrigin+'/assets/pizza.webp">',
      '<meta property="og:image:alt" content="Illustrative Dastarkhawan pizza">',
      '<meta name="twitter:card" content="summary_large_image">',
+     ...(googleVerify?['<meta name="google-site-verification" content="'+googleVerify+'">']:[]),
      '</head>'
    ].join('\n'));
  await writeFile(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+canonical+'</loc></url></urlset>\n');
