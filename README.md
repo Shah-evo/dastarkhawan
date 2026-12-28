@@ -1,7 +1,7 @@
 # Dastarkhawan — The Cinematic Table
 A restaurant ordering and management application, built around an interactive storefront, database-backed menu and protected staff workspace.
 
-## Current deployment (Phase 5)
+## Current deployment (Phase 6)
 - Public menu and cart: https://shah-evo.github.io/dastarkhawan/
 - Staff dashboard: https://shah-evo.github.io/dastarkhawan/admin.html
 - Guest order tracking: https://shah-evo.github.io/dastarkhawan/track.html
@@ -28,6 +28,7 @@ node tests/menu-api.test.cjs
 node tests/order-api.test.cjs
 node tests/analytics.test.cjs
 node tests/tracking.test.cjs
+node tests/communication.test.cjs
 ```
 The checkout test launches 500 concurrent localhost HTTP requests using the actual Edge Function handler with a mocked CAPTCHA provider and database. It verifies successful requests and unique order IDs. `supabase/verify_production_ordering.sql` tests the real PostgreSQL RPC for 500 synthetic orders in one rolled-back transaction, plus closed-ordering, duplicate, per-phone, price and contact checks. The latter is sequential, not a 500-connection database benchmark. Never claim production capacity from these two tests alone.
 
@@ -39,6 +40,7 @@ Apply in order only to a new dedicated project (existing project already migrate
 4. `202612280001_production_ordering.sql`
 5. `202612280002_sales_analytics.sql`
 6. `202612280003_customer_tracking.sql`
+7. `202612280004_communication.sql`
 
 Deploy `supabase/functions/submit-order/index.ts` as `submit-order` with JWT verification disabled because the function independently validates public API key, approved origin and server-side anti-bot challenge; keep the service-only RPC inaccessible to browser roles. Deploy the 410 stub for old cached clients if the old endpoint previously existed. Set up an active owner profile with the client's own Supabase Auth account.
 
@@ -69,3 +71,13 @@ The commercial checkout receipt now includes a unique UUIDv4 tracking code, assi
 - The same admin status transitions feed the tracking page. The database indexes the private tracking code and never grants browser roles direct access to it or to the lookup function.
 - `node tests/tracking.test.cjs` checks input validation, authorization, filtered responses, refresh scheduling, terminal states and stale state removal with isolated mocks. `supabase/verify_customer_tracking.sql` checks the underlying database workflow in a rollback-only transaction on staging.
 - Commercial real-order collection stays closed until the existing hosting, Turnstile, privacy and full staging checks are complete. No demo orders are inserted or retained.
+
+
+## Phase 6 — Notifications and customer communication
+- All active restaurant staff see an **Incoming orders** panel throughout the signed-in dashboard. A security-invoker RPC uses the existing orders indexes and staff RLS to return the exact pending count (not limited to the latest 100 orders) and the count of arrivals in a fixed, server-clock-based overlapping window. The first poll sets a baseline; increases become unacknowledged arrivals for that dashboard session. Acknowledgment clears the local badge only, not an order or its status.
+- The alert summary refreshes every 15 seconds while visible, across all dashboard sections. Optional browser alerts can continue polling while the dashboard tab is hidden, subject to browser throttling. The session-level notifications use generic messages without customer names, contact details, order references, or tracking codes. No browser alerts are triggered automatically on sign-in.
+- Customers see an in-page announcement when a tracked order changes status. They can explicitly enable browser updates for that open tracking page. Refresh stops at a terminal order status; the opt-in resets when looking up another code or leaving the page. No service worker, closed-tab push, email or SMS delivery is implemented. Browser permission, browser support, network, active session and an open tab are required; background delivery is not guaranteed.
+- Owners and managers can open **Communication** and publish or clear the restaurant's official business phone, WhatsApp number, email and address. Enter international-format phone numbers (for example, a plus sign and the country code); blank fields are hidden. Only the intended public contact fields are accessible anonymously. Ordinary staff cannot change them, even if they call the REST API directly.
+- The storefront footer and order tracking page read the public contact table dynamically. Phone and email links open a user-selected application and WhatsApp opens a chat with the configured business number; nothing is sent automatically. Links carry no private tracking code or order/customer information. Previous hardcoded contact details were removed rather than assuming that they were authorized public business contacts.
+- No real contact details, demonstration orders or messaging-provider credentials are seeded. Configure verified client business details before launch. If paid SMS, automated WhatsApp Business or email updates are requested later, use a client-owned approved provider, explicit customer consent, verified sender details and server-side credentials. Do not represent the current local browser notifications or contact links as automated messaging.
+- `node tests/communication.test.cjs` verifies secure contact link construction, notification permission and deduplication, baseline/acknowledgment, session cleanup, customer status updates, and hidden/terminal page behavior with isolated mocks. `supabase/verify_communication.sql` checks 108 temporary orders, public contact validation, and owner/manager/staff/inactive/unassigned/anonymous permissions in a rollback-only staging transaction.

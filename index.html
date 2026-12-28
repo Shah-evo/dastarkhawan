@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080807"><meta name="description" content="Discover Dastarkhawan's pizzas, burgers, shawarmas, rolls and deals in a cinematic interactive dining experience.">
 <title>Dastarkhawan — The Cinematic Table</title>
-<link rel="stylesheet" href="styles.css?v=20261226-photos"><link rel="stylesheet" href="menu-photos.css?v=20261227-menu">
-<script src="catalogue.js?v=20261228-production" defer></script><script src="supabase-config.js?v=20261228-production" defer></script><script src="menu-api.js?v=20261228-production" defer></script><script src="order-api.js?v=20261228-tracking" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261228-tracking" defer></script>
+<link rel="stylesheet" href="styles.css?v=20261226-photos"><link rel="stylesheet" href="menu-photos.css?v=20261227-menu"><link rel="stylesheet" href="contact.css?v=20261228-communication">
+<script src="catalogue.js?v=20261228-production" defer></script><script src="supabase-config.js?v=20261228-production" defer></script><script src="menu-api.js?v=20261228-production" defer></script><script src="order-api.js?v=20261228-tracking" defer></script><script src="scene3d.js" defer></script><script src="main.js?v=20261228-tracking" defer></script><script src="contact.js?v=20261228-communication" defer></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -115,7 +115,12 @@
 <footer class="footer">
  <div class="footer-top">
   <div class="footer-brand"><a class="brand" href="#pizza"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>THE CINEMATIC TABLE</small></span></a><p>A shared meal. A memorable experience.</p></div>
-  <div><h3>Contact &amp; location</h3><a href="tel:+923161629279">+92 316 1629279</a><a href="mailto:Dastarkhawan@gmail.com">Dastarkhawan@gmail.com</a><p>Infront of DHA Quetta, Airport Road, Quetta.</p></div>
+  <section class="footer-contact" data-contact-region aria-labelledby="restaurant-contact-title">
+   <h3 id="restaurant-contact-title">Contact &amp; location</h3>
+   <p data-contact-address hidden></p>
+   <p data-contact-status role="status">Checking business contact details…</p>
+   <div class="contact-links" data-contact-links></div>
+  </section>
   <div><h3>Developers</h3><p>Syed Hussain Ali Hashmi</p><p>Sheikh Muhammad Huzaifa</p><p>Muhammad Burhan Moeed</p></div>
  </div>
  <div class="footer-bottom"><span>University portfolio project · Illustrative food imagery and 3D models</span><a href="admin.html">Staff dashboard</a><a href="#pizza">Back to top</a></div>

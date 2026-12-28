@@ -20,7 +20,7 @@ async function api(path,{method='GET',body,auth=true,extra={}}={}){
  return data;
 }
 function resetSession(message=''){
- window.DastarkhawanMenuAdmin?.reset();window.DastarkhawanAnalytics?.reset();showWorkspace('orders');$('menu-tab').hidden=true;$('analytics-tab').hidden=true;
+ window.DastarkhawanMenuAdmin?.reset();window.DastarkhawanAnalytics?.reset();window.DastarkhawanCommunication?.reset();showWorkspace('orders');$('menu-tab').hidden=true;$('analytics-tab').hidden=true;$('communication-tab').hidden=true;
  epoch++;token=null;profile=null;orders=[];busy=false;updating.clear();clearInterval(timer);timer=null;
  $('dashboard').hidden=true;$('logout').hidden=true;$('login-view').hidden=false;$('password').value='';$('orders').replaceChildren();
  for(const id of ['count-all','count-pending','count-active','count-completed'])$(id).textContent='—';
@@ -37,9 +37,13 @@ async function signIn(e){
   const p=Array.isArray(rows)?rows[0]:null;
   if(!p?.active||!['owner','manager','staff'].includes(p.role))throw new Error('This account has no active restaurant staff access. Ask the project owner to assign a profile.');
   profile=p;epoch++;$('login-view').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;$('welcome').textContent='Signed in as '+p.display_name+' · '+p.role;
-  msg($('login-error'),'');showWorkspace('orders');$('menu-tab').hidden=!['owner','manager'].includes(p.role);$('analytics-tab').hidden=$('menu-tab').hidden;
+  msg($('login-error'),'');showWorkspace('orders');$('menu-tab').hidden=!['owner','manager'].includes(p.role);$('analytics-tab').hidden=$('menu-tab').hidden;$('communication-tab').hidden=$('menu-tab').hidden;
   if(!$('menu-tab').hidden)window.DastarkhawanMenuAdmin?.connect({api,upload:uploadMenuPhoto,isActive:()=>Boolean(token&&profile?.active&&['owner','manager'].includes(profile.role)),onAuthError:()=>resetSession('Session expired or access revoked. Please sign in again.')});
   if(!$('analytics-tab').hidden)window.DastarkhawanAnalytics?.connect({api,isActive:()=>Boolean(token&&profile?.active&&['owner','manager'].includes(profile.role)),onAuthError:()=>resetSession('Session expired or access revoked. Please sign in again.')});
+  window.DastarkhawanCommunication?.connect({api,isActive:()=>Boolean(token&&profile?.active),
+    canManage:()=>Boolean(token&&profile?.active&&['owner','manager'].includes(profile.role)),
+    onAuthError:()=>resetSession('Session expired or access revoked. Please sign in again.'),
+    openOrders:()=>{$('filter').value='all';$('search').value='';showWorkspace('orders');refresh()}});
   await refresh();
   if(token)timer=setInterval(()=>{if(!document.hidden&&!$('orders-view').hidden)refresh()},15000);
  }catch(error){
@@ -96,15 +100,18 @@ async function uploadMenuPhoto(blob,path){
 function showWorkspace(kind){
  const menu=kind==='menu'&&!$('menu-tab').hidden;
  const analytics=kind==='analytics'&&!$('analytics-tab').hidden;
- const ordersVisible=!menu&&!analytics;
- $('orders-view').hidden=!ordersVisible;$('menu-view').hidden=!menu;$('analytics-view').hidden=!analytics;$('refresh').hidden=!ordersVisible;
- $('orders-tab').setAttribute('aria-pressed',String(ordersVisible));$('menu-tab').setAttribute('aria-pressed',String(menu));$('analytics-tab').setAttribute('aria-pressed',String(analytics));
- $('workspace-heading').textContent=analytics?'Sales analytics':menu?'Menu & catalogue':'Service overview';
+ const communication=kind==='communication'&&!$('communication-tab').hidden;
+ const ordersVisible=!menu&&!analytics&&!communication;
+ $('orders-view').hidden=!ordersVisible;$('menu-view').hidden=!menu;$('analytics-view').hidden=!analytics;$('communication-view').hidden=!communication;$('refresh').hidden=!ordersVisible;
+ $('orders-tab').setAttribute('aria-pressed',String(ordersVisible));$('menu-tab').setAttribute('aria-pressed',String(menu));$('analytics-tab').setAttribute('aria-pressed',String(analytics));$('communication-tab').setAttribute('aria-pressed',String(communication));
+ $('workspace-heading').textContent=communication?'Communication':analytics?'Sales analytics':menu?'Menu & catalogue':'Service overview';
  if(menu)window.DastarkhawanMenuAdmin?.load();
  if(analytics)window.DastarkhawanAnalytics?.load();
+ if(communication)window.DastarkhawanCommunication?.loadContact();
 }
 $('orders-tab').addEventListener('click',()=>{showWorkspace('orders');refresh()});$('menu-tab').addEventListener('click',()=>showWorkspace('menu'));
 $('analytics-tab').addEventListener('click',()=>showWorkspace('analytics'));
+$('communication-tab').addEventListener('click',()=>showWorkspace('communication'));
 $('login-form').addEventListener('submit',signIn);$('refresh').addEventListener('click',refresh);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);
 $('logout').addEventListener('click',async()=>{if(token){try{await api('/auth/v1/logout?scope=local',{method:'POST'})}catch{}}resetSession()});
 })();

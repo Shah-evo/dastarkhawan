@@ -5,19 +5,29 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Dastarkhawan | Restaurant dashboard</title>
-<link rel="stylesheet" href="admin.css?v=20261228-analytics">
-<script src="supabase-config.js?v=20261228-production" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin-analytics.js?v=20261228-analytics" defer></script><script src="admin.js?v=20261228-analytics" defer></script>
+<link rel="stylesheet" href="admin.css?v=20261228-communication">
+<script src="supabase-config.js?v=20261228-production" defer></script><script src="admin-menu.js?v=20261227-menu" defer></script><script src="admin-analytics.js?v=20261228-analytics" defer></script><script src="notifications.js?v=20261228-communication" defer></script><script src="contact.js?v=20261228-communication" defer></script><script src="admin-communication.js?v=20261228-communication" defer></script><script src="admin.js?v=20261228-communication" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><span class="mark" aria-hidden="true">د</span><span>Dastarkhawan<small>RESTAURANT MANAGEMENT</small></span></a><div class="top-actions"><a href="index.html#menu">View storefront</a><button id="logout" class="ghost" hidden>Sign out</button></div></header>
 <main>
 <section id="login-view" class="login-wrap">
- <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage orders and, with owner or manager access, update the restaurant menu and view sales analytics.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
+ <div class="login-info"><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1>Your orders.<br><span>Under control.</span></h1><p>Sign in to manage orders and, with owner or manager access, update the restaurant menu, view sales analytics and manage business contact details.</p><div class="tip"><strong>Protected workspace</strong><p>Access is limited to accounts assigned an active restaurant staff profile. New accounts do not automatically receive access.</p></div></div>
  <form id="login-form" class="panel login-card"><h2>Staff sign in</h2><p class="muted">Enter your restaurant administrator credentials.</p><label for="email">Email address</label><input id="email" type="email" autocomplete="username" placeholder="owner@example.com" required maxlength="254"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="sign-in" class="gold" type="submit">Sign in</button><p id="login-error" class="message" role="status" aria-live="polite"></p></form>
 </section>
 <section id="dashboard" hidden>
  <div class="dashboard-head"><div><p class="eyebrow">RESTAURANT MANAGEMENT</p><h1 id="workspace-heading">Service overview</h1><p id="welcome" class="muted"></p></div><div class="head-actions"><button id="refresh" class="ghost">Refresh</button></div></div>
- <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button><button id="analytics-tab" type="button" aria-pressed="false" hidden>Sales analytics</button></nav>
+ <nav class="workspace-tabs" aria-label="Dashboard sections"><button id="orders-tab" type="button" aria-pressed="true">Orders</button><button id="menu-tab" type="button" aria-pressed="false" hidden>Menu management</button><button id="analytics-tab" type="button" aria-pressed="false" hidden>Sales analytics</button><button id="communication-tab" type="button" aria-pressed="false" hidden>Communication</button></nav>
+ <section id="staff-alerts" class="panel staff-alerts" hidden aria-labelledby="alerts-heading">
+  <div class="staff-alert-main">
+   <div><h2 id="alerts-heading">Incoming orders</h2><p class="muted">All restaurant orders · refreshes every 15 seconds while the dashboard is active</p></div>
+   <div class="alert-counts"><div><strong id="alert-pending">—</strong><span>Awaiting confirmation</span></div><div><strong id="alert-unread">0</strong><span>New since sign-in, unacknowledged</span></div></div>
+  </div>
+  <p id="alert-state" class="message" role="status" aria-live="polite"></p>
+  <div class="staff-alert-controls"><button id="alert-review" class="gold" type="button">View latest orders</button><button id="alert-ack" class="ghost" type="button" disabled>Acknowledge</button><button id="staff-notify-toggle" class="ghost" type="button" aria-pressed="false">Enable browser alerts</button></div>
+  <p id="staff-notify-state" class="muted" role="status" aria-live="polite"></p>
+  <p class="muted alert-note">Browser alerts are optional and work only while this dashboard is open in a supported browser. No SMS or WhatsApp messages are sent.</p>
+ </section>
  <section id="orders-view">
  <div class="metrics" aria-label="Overview of latest 100 orders">
  <div class="panel metric"><p>Orders</p><strong id="count-all">—</strong></div>
@@ -84,6 +94,19 @@
    </div>
    <p class="footnote">The reporting period uses order placement dates in Asia/Karachi and each order’s current status. Completed order value is not verified cash received or profit; payment reconciliation is not included.</p>
   </div>
+ </section>
+ <section id="communication-view" hidden aria-labelledby="contact-admin-title">
+  <div class="communication-head"><div><h2 id="contact-admin-title">Customer communication</h2><p class="muted">Publish official business contact methods on the menu and tracking page.</p></div><button id="contact-refresh" class="ghost" type="button">Refresh</button></div>
+  <form id="contact-form" class="panel contact-form">
+   <h3>Public restaurant contacts</h3><p class="muted">Only enter business contact details you are authorized to publish. Leave a field blank to hide that contact method.</p>
+   <label for="business-phone">Business phone</label><input id="business-phone" type="tel" maxlength="24" autocomplete="off" placeholder="+ country code and number">
+   <label for="business-whatsapp">Business WhatsApp number</label><input id="business-whatsapp" type="tel" maxlength="24" autocomplete="off" placeholder="+ country code and number">
+   <label for="business-email">Business email</label><input id="business-email" type="email" maxlength="254" autocomplete="off" placeholder="Public restaurant email">
+   <label for="business-address">Business address</label><input id="business-address" type="text" maxlength="250" autocomplete="off" placeholder="Public restaurant address">
+   <p class="muted">Customers choose whether to call, email or open a WhatsApp chat. No automatic messages are sent and private tracking codes are never attached.</p>
+   <button id="contact-save" type="submit" class="gold" disabled>Publish contact details</button>
+   <p id="contact-admin-status" class="message" role="status" aria-live="polite"></p>
+  </form>
  </section>
 </section>
 <dialog id="menu-editor" aria-labelledby="menu-editor-title" class="editor-dialog">

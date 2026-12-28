@@ -8,9 +8,12 @@
 <meta name="theme-color" content="#080807">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Track your order | Dastarkhawan</title>
-<link rel="stylesheet" href="track.css?v=20261228-tracking">
+<link rel="stylesheet" href="track.css?v=20261228-communication">
+<link rel="stylesheet" href="contact.css?v=20261228-communication">
 <script src="supabase-config.js?v=20261228-production" defer></script>
-<script src="track.js?v=20261228-tracking" defer></script>
+<script src="notifications.js?v=20261228-communication" defer></script>
+<script src="contact.js?v=20261228-communication" defer></script>
+<script src="track.js?v=20261228-communication" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -41,12 +44,23 @@
    <button class="secondary" id="refresh-status" type="button">Refresh status</button>
   </div>
   <p class="description" id="status-description"></p>
+  <p id="customer-status-alert" class="customer-alert" role="status" aria-live="polite" hidden></p>
   <ol id="status-steps" class="timeline" aria-label="Order progress"></ol>
   <dl class="summary">
    <div><dt>Order placed</dt><dd id="placed-time"></dd></div>
    <div><dt>Status updated</dt><dd id="updated-time"></dd></div>
   </dl>
   <p id="refresh-note" class="hint"></p>
+  <div id="customer-notify-controls" class="customer-notify">
+   <button class="secondary" id="customer-notify-toggle" type="button" aria-pressed="false">Enable browser updates</button>
+   <p class="hint" id="customer-notify-state" role="status">Optional: receive privacy-safe status alerts while this tracking page stays open. Browser support varies.</p>
+  </div>
+ </section>
+ <section class="panel" data-contact-region aria-labelledby="customer-contact-heading">
+  <h2 id="customer-contact-heading">Contact the restaurant</h2>
+  <p class="hint" data-contact-address hidden></p>
+  <p class="hint" data-contact-status role="status">Checking business contact details…</p>
+  <div class="contact-links" data-contact-links></div>
  </section>
 </main>
 <footer>Dastarkhawan · Customer order tracking</footer>

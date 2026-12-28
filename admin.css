@@ -42,3 +42,14 @@
 @media(max-width:640px){.analytics-head{flex-direction:column;align-items:stretch}.analytics-actions{justify-content:flex-start}.analytics-filters{padding:12px;gap:12px}.analytics-date-form{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.analytics-date-form label{min-width:0}.analytics-date-form input{width:100%;min-width:0}.analytics-date-form button{grid-column:1/-1}.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.analytics-kpi{padding:14px 11px}.analytics-kpi strong{font-size:clamp(20px,5vw,28px)}.analytics-kpi small{font-size:11px}.analytics-grid>article{padding:14px}.analytics-card-head{margin-bottom:13px}.analytics-chart-detail{font-size:11px}.analytics-presets button{padding:8px 9px;font-size:12px}}
 .workspace-tabs{flex-wrap:wrap}
 @media(max-width:480px){.workspace-tabs{gap:4px}.workspace-tabs button{padding:8px 10px;min-height:40px;font-size:12px}}
+
+/* Phase 6: staff alert strip and business communication settings */
+.staff-alerts{margin:0 0 18px;padding:18px 20px}
+.staff-alert-main{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.staff-alert-main h2,.communication-head h2{margin:0 0 5px;font-size:18px}.staff-alert-main p,.communication-head p{margin:0;font-size:13px}
+.alert-counts{display:flex;gap:20px;flex-wrap:wrap}.alert-counts>div{min-width:115px;display:flex;flex-direction:column;gap:2px}
+.alert-counts strong{font-size:27px;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.15}.alert-counts span{font-size:12px;color:var(--muted)}.alert-counts .has-unread{color:#ffd98a}
+.staff-alert-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.staff-alerts .message{margin:10px 0;font-size:13px}.staff-alerts #staff-notify-state{font-size:12px;margin:9px 0 0}.staff-alerts .alert-note{font-size:12px;margin:9px 0 0}
+.communication-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:16px}
+.contact-form{max-width:760px;display:grid;gap:12px;padding:22px}.contact-form h3,.contact-form p{margin:0}.contact-form .muted{font-size:13px;line-height:1.6}.contact-form label{font-size:13px;font-weight:600}.contact-form input{width:100%;min-width:0}.contact-form .gold{justify-self:start}
+@media(max-width:600px){.staff-alerts{padding:14px}.alert-counts{gap:12px}.alert-counts strong{font-size:23px}.staff-alert-controls>*{flex:1 1 auto}.contact-form{padding:15px}.communication-head{align-items:start}}

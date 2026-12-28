@@ -24,11 +24,21 @@ async function lookup(config,code,fetcher=fetch){
 const api={normalizeCode,steps,label,detail,terminal,lookup,dateText};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 const $=id=>document.getElementById(id);
+const notifier=window.DastarkhawanNotifications?.createNotifier(window);
 const form=$('tracking-form'),input=$('tracking-code'),submit=$('track-submit'),refresh=$('refresh-status'),result=$('tracking-result'),message=$('lookup-message');
 let active=null,latest=null,pending=false,epoch=0,timer=null;
 function notify(text,error=false){message.textContent=text;message.classList.toggle('error',error)}
 function cancelTimer(){clearTimeout(timer);timer=null}
-function schedule(){cancelTimer();if(active&&!document.hidden&&!pending&&(!latest||!terminal(latest.status)))timer=setTimeout(()=>update(),15000)}
+function schedule(){cancelTimer();if(active&&(!document.hidden||notifier?.active())&&!pending&&(!latest||!terminal(latest.status)))timer=setTimeout(()=>update(),15000)}
+function syncNotification(){
+ const turnedOn=Boolean(notifier?.active());
+ $('customer-notify-toggle').textContent=turnedOn?'Turn off browser updates':'Enable browser updates';
+ $('customer-notify-toggle').setAttribute('aria-pressed',String(turnedOn));
+}
+function disableNotifications(){
+ notifier?.disable();syncNotification();$('customer-notify-toggle').disabled=false;
+ $('customer-notify-state').textContent='Optional: receive privacy-safe status alerts while this tracking page stays open. Browser support varies.';
+}
 function render(row){
  result.hidden=false;
  $('order-type').textContent=row.fulfillment==='pickup'?'Pickup order':'Delivery order';
@@ -46,9 +56,10 @@ function render(row){
   if(i===current)li.setAttribute('aria-current','step');
   li.append(dot,text);list.append(li);
  }
- $('refresh-note').textContent=terminal(row.status)?'This order has reached its final status.':'Updates automatically every 15 seconds while this page is open and visible.';
+ $('refresh-note').textContent=terminal(row.status)?'This order has reached its final status.':notifier?.active()?'Checks for status changes approximately every 15 seconds while this page is open. Background browsing may delay updates.':'Updates automatically every 15 seconds while this page is open and visible.';
+ $('customer-notify-controls').hidden=terminal(row.status);
 }
-function clear(){epoch++;active=null;latest=null;pending=false;cancelTimer();result.hidden=true;$('status-steps').replaceChildren();$('current-status').textContent='';$('status-description').textContent='';$('placed-time').textContent='';$('updated-time').textContent='';$('order-type').textContent='';$('refresh-note').textContent='';refresh.disabled=false;submit.disabled=false}
+function clear(){epoch++;disableNotifications();$('customer-status-alert').hidden=true;$('customer-status-alert').textContent='';active=null;latest=null;pending=false;cancelTimer();result.hidden=true;$('status-steps').replaceChildren();$('current-status').textContent='';$('status-description').textContent='';$('placed-time').textContent='';$('updated-time').textContent='';$('order-type').textContent='';$('refresh-note').textContent='';refresh.disabled=false;submit.disabled=false}
 async function update(){
  if(!active||pending)return;
  cancelTimer();pending=true;const generation=epoch,code=active;
@@ -56,7 +67,16 @@ async function update(){
  try{
   const row=await lookup(window.DastarkhawanConfig,code);
   if(epoch!==generation)return;
+  const changed=Boolean(latest&&latest.status!==row.status);
   latest=row;render(row);notify('');
+  if(changed){
+   const statusAlert=$('customer-status-alert');
+   statusAlert.textContent='Order update: '+label(row.status,row.fulfillment)+'.';
+   statusAlert.hidden=false;
+   if(notifier?.active()&&!notifier.send('Dastarkhawan · Order status updated','Your order has a new status. Open the tracking page for details.','dastarkhawan-customer-update')){
+    syncNotification();$('customer-notify-state').textContent='Browser updates unavailable. Follow the in-page status instead.';
+   }
+  }
  }catch(error){
   if(epoch!==generation)return;
   if(error.status===404||error.status===400||error.status===401||error.status===403){clear();notify(error.message,true);return}
@@ -77,7 +97,17 @@ function start(){
 form.addEventListener('submit',e=>{e.preventDefault();start()});
 input.addEventListener('input',()=>{clear();notify('')});
 refresh.addEventListener('click',()=>update());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTimer();else if(active&&latest&&!terminal(latest.status))update()});
+$('customer-notify-toggle').addEventListener('click',async()=>{
+ if(!latest||terminal(latest.status)||!notifier)return;
+ const generation=epoch,btn=$('customer-notify-toggle');
+ if(notifier.active()){disableNotifications();render(latest);schedule();return}
+ btn.disabled=true;const state=await notifier.enable();
+ if(generation!==epoch){btn.disabled=false;return}
+ btn.disabled=false;syncNotification();
+ $('customer-notify-state').textContent=state==='enabled'?'Browser updates are enabled for this open tracking page.':state==='denied'?'Browser permission denied; follow updates here instead.':'Browser updates are unavailable or not enabled. Follow updates here instead.';
+ render(latest);schedule();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!notifier?.active())cancelTimer();else if(!document.hidden&&active&&latest&&!terminal(latest.status))update()});
 window.addEventListener('pagehide',()=>{clear();input.value='';notify('')});
 submit.disabled=false;
 // A receipt's fragment never reaches the web server. Remove it immediately;

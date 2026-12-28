@@ -1,0 +1,10 @@
+/* Contact methods are display-only until an owner publishes business details. */
+.footer-contact{min-width:0}
+.footer-contact h2,.footer-contact h3{font-size:18px;margin:0 0 8px}.footer-contact p{color:#c1b6a6;font-size:14px;margin:0}.footer-contact p:empty{display:none}
+.contact-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.contact-links .contact-option{display:grid;gap:3px;border:1px solid rgba(238,185,105,.4);padding:12px 15px;border-radius:10px;color:#f4d5ac;text-decoration:none;overflow-wrap:anywhere;min-width:0;font-size:14px}
+.contact-links .contact-option span{font-size:12px;color:#c1b6a6}.contact-links .contact-option:hover,.contact-links .contact-option:focus-visible{border-color:#efb66e;outline-offset:3px}
+@media(max-width:540px){.contact-links{flex-direction:column}.contact-links .contact-option{width:100%}}
+
+.footer-contact .contact-links{flex-direction:column;align-items:start}.footer-contact .contact-option{max-width:100%}
+[data-contact-address][hidden]{display:none!important}

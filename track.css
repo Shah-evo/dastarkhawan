@@ -30,3 +30,6 @@ button:disabled{opacity:.55;cursor:wait}input:focus-visible,button:focus-visible
 .summary{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding-top:1.2rem;margin:0}.summary dt{color:var(--muted);font-size:.8rem}.summary dd{margin:0;font-size:.92rem}
 footer{color:var(--muted);text-align:center;font-size:.8rem;padding:2rem}
 @media(max-width:550px){.site-header{align-items:flex-start}.brand{font-size:1.1rem}.brand small{font-size:.5rem}.back{font-size:.8rem}.mark{width:2rem;height:2rem}.form-row{flex-direction:column}.form-row button{width:100%}.summary{grid-template-columns:1fr}.status-head .secondary{width:100%}}
+.customer-alert{border:1px solid #78654d;border-radius:.5rem;background:#332519;color:var(--gold);padding:.8rem 1rem;margin:1rem 0 0;font-size:.95rem;font-weight:600}
+.customer-notify{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
+.customer-notify .hint{font-size:.85rem}
